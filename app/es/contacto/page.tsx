@@ -1,5 +1,5 @@
 import { ContactForm } from "@/components/contact/ContactForm";
-import { OfficeColumn } from "@/components/contact/OfficeColumn";
+import { OfficeColumn, OfficeIntro } from "@/components/contact/OfficeColumn";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/lib/seo";
@@ -35,26 +35,29 @@ export default function ContactPage() {
       <JsonLd data={contactJsonLd} />
       <div className="relative mx-auto max-w-6xl px-4 py-8">
         <Breadcrumbs items={crumbs} />
-        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="mt-4 grid items-start gap-x-6 gap-y-6 lg:grid-cols-2">
           <div className="max-w-xl">
             <h1 className="text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">Contáctanos</h1>
             <p className="mt-2 text-sm leading-6 text-muted">
               ¿Tienes una consulta? Escríbenos y nuestro equipo te responderá pronto. También puedes llamar o visitar la oficina que te quede más cerca.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-brand-dark lg:pt-2">
-            <a className="inline-flex items-center gap-2 hover:underline" href={`mailto:${site.email}`}>
-              <MailIcon />
-              {site.email}
-            </a>
-            <span aria-hidden="true" className="hidden h-4 w-px bg-slate-300 sm:block" />
-            <a className="inline-flex items-center gap-2 hover:underline" href={`tel:${site.officePhoneTel}`}>
-              <PhoneIcon />
-              {site.officePhone}
-            </a>
+          <div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-brand-dark lg:justify-end">
+              <a className="inline-flex items-center gap-2 hover:underline" href={`mailto:${site.email}`}>
+                <MailIcon />
+                {site.email}
+              </a>
+              <span aria-hidden="true" className="hidden h-4 w-px bg-slate-300 sm:block" />
+              <a className="inline-flex items-center gap-2 hover:underline" href={`tel:${site.officePhoneTel}`}>
+                <PhoneIcon />
+                {site.officePhone}
+              </a>
+            </div>
+            <div className="mt-4 hidden lg:block">
+              <OfficeIntro />
+            </div>
           </div>
-        </div>
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
           <ContactForm />
           <OfficeColumn />
         </div>

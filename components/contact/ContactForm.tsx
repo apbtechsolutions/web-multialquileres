@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { site } from "@/lib/site";
 
 const DIAL_CODES = [
   { flag: "🇵🇦", dial: "+507", name: "Panamá" },
@@ -14,10 +13,13 @@ const DIAL_CODES = [
 export function ContactForm() {
   const [error, setError] = useState("");
   const [dial, setDial] = useState("+507");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const nombre = String(data.get("nombre") || "").trim();
     const apellido = String(data.get("apellido") || "").trim();
     const email = String(data.get("email") || "").trim();
@@ -32,15 +34,34 @@ export function ContactForm() {
       return;
     }
     const telefono = rawPhone ? (rawPhone.startsWith("+") ? rawPhone : `${dial} ${rawPhone}`) : "";
-    const body = [
-      `Nombre: ${nombre} ${apellido}`,
-      `Correo: ${email}`,
-      `Teléfono: ${telefono || "No indicado"}`,
-      "",
-      mensaje,
-    ].join("\n");
     setError("");
-    window.location.href = `mailto:${site.email}?subject=${encodeURIComponent("Consulta — Multialquileres Panamá")}&body=${encodeURIComponent(body)}`;
+    setSending(true);
+    try {
+      const response = await fetch("/api/contacto/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre,
+          apellido,
+          email,
+          telefono,
+          mensaje,
+          consentimiento: true,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as { detail?: string } | null;
+      if (!response.ok) {
+        setError(payload?.detail || "No pudimos registrar tu autorización. Inténtalo de nuevo.");
+        return;
+      }
+      form.reset();
+      setDial("+507");
+      setSent(true);
+    } catch {
+      setError("No pudimos registrar tu autorización. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -98,8 +119,8 @@ export function ContactForm() {
           className="rounded-xl border border-line px-3 py-2 font-normal"
         />
       </label>
-      <label className="mt-4 flex items-start gap-2 text-sm">
-        <input name="consentimiento" type="checkbox" required className="mt-1" />
+      <label className="relative mt-4 flex items-start gap-2 text-sm">
+        <input name="consentimiento" type="checkbox" required className="relative mt-1 h-4 w-4 shrink-0 accent-brand" />
         <span>Acepto que Grupo Cáceres use mis datos para responder esta solicitud.</span>
       </label>
       {error ? (
@@ -107,10 +128,19 @@ export function ContactForm() {
           {error}
         </p>
       ) : null}
+      {sent ? (
+        <p role="status" className="mt-4 text-sm font-medium text-brand-dark">
+          Recibimos tu consulta y quedó registrada tu autorización para responderte por correo.
+        </p>
+      ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark">
+        <button
+          type="submit"
+          disabled={sending}
+          className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+        >
           <SendIcon />
-          Enviar por correo
+          {sending ? "Enviando…" : "Enviar por correo"}
         </button>
         <p className="inline-flex items-center gap-1.5 text-xs text-muted">
           <LockIcon />
