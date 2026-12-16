@@ -30,8 +30,10 @@ export const branches: Branch[] = [
     phones: ["+507 6992-1707"],
     landline: "+507 211-1325",
     hours: "Lunes a viernes 08:00–19:00 y sábado 08:00–18:00. El domingo no aparece abierto en el calendario publicado.",
+    lat: 8.98705,
+    lng: -79.5272,
     summary:
-      "Sucursal publicada en El Cangrejo. El catálogo de lugares no trae coordenadas utilizables para esta oficina, así que el mapa no se muestra.",
+      "Sucursal publicada en El Cangrejo, en el edificio Plaza Granada de la calle Eusebio A. Morales.",
   },
   {
     slug: "aeropuerto-tocumen",

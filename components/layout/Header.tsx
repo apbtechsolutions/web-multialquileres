@@ -14,10 +14,10 @@ type FleetLink = {
   href: string;
 };
 
-export function Header() {
+export function Header({ initialLinks = [] }: { initialLinks?: FleetLink[] }) {
   const [open, setOpen] = useState(false);
   const [accountLabel, setAccountLabel] = useState("Iniciar sesión");
-  const fleet = useFleetLinks();
+  const fleet = useFleetLinks(initialLinks);
 
   useEffect(() => {
     if (document.cookie.split("; ").some((item) => item.startsWith("ma_cuenta=1"))) {
@@ -183,10 +183,20 @@ function readFleetLinks(): FleetLink[] {
   }
 }
 
-function useFleetLinks() {
-  const [links, setLinks] = useState<FleetLink[]>([]);
+function useFleetLinks(initialLinks: FleetLink[]) {
+  const [links, setLinks] = useState<FleetLink[]>(initialLinks);
+  const initialKey = initialLinks.map((item) => item.href).join("|");
 
   useEffect(() => {
+    if (initialLinks.length) {
+      setLinks(initialLinks);
+      try {
+        sessionStorage.setItem(FLEET_LINKS_KEY, JSON.stringify({ at: Date.now(), links: initialLinks }));
+      } catch {
+        /* el navegador puede bloquear el almacenamiento */
+      }
+      return;
+    }
     const cached = readFleetLinks();
     if (cached.length) setLinks(cached);
     const controller = new AbortController();
@@ -216,7 +226,7 @@ function useFleetLinks() {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [initialKey, initialLinks]);
 
   return links;
 }

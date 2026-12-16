@@ -4,6 +4,7 @@ import { CookieBanner } from "@/components/conversion/CookieBanner";
 import { WhatsAppButton } from "@/components/conversion/WhatsAppButton";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { fleetNavLinks, readFleetSnapshot } from "@/lib/hub360/fleet";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -13,6 +14,8 @@ const roboto = Roboto({
   display: "swap",
   variable: "--font-roboto",
 });
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
-        <Header />
+        <Header initialLinks={fleetNavLinks(readFleetSnapshot())} />
         <main id="contenido">{children}</main>
         <Footer />
         <WhatsAppButton />

@@ -7,4 +7,5 @@ out
 .env.local
 _audit
 .npm-cache
+.cache
 tsconfig.tsbuildinfo

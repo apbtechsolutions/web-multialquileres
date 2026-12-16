@@ -1,6 +1,9 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
+import path from "path";
 import { cache } from "react";
 import { after } from "next/server";
-import { hub360Config } from "@/lib/hub360/config";
+import { allVehicles } from "@/lib/fleet";
+import { FLEET_API_ORIGIN, hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
 import type { FleetCategory, Vehicle } from "@/types/content";
 
@@ -143,36 +146,101 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
 }
 
 const FRESH_MS = 60_000;
-const STALE_MS = 15 * 60_000;
+const MISS_COOLDOWN_MS = 15_000;
+const CACHE_FILE = path.join(process.cwd(), ".cache", "fleet-production.json");
 
 type FleetMemory = { at: number; data: FleetCategory[] };
-
-const fleetGlobal = globalThis as typeof globalThis & {
-  __maFleet?: { memory: FleetMemory | null; inflight: Promise<FleetCategory[]> | null };
+type FleetSlot = {
+  memory: FleetMemory | null;
+  inflight: Promise<FleetCategory[]> | null;
+  lastMiss: number;
+  diskChecked: boolean;
 };
 
+const fleetGlobal = globalThis as typeof globalThis & { __maFleet?: FleetSlot };
+
 function fleetSlot() {
-  if (!fleetGlobal.__maFleet) fleetGlobal.__maFleet = { memory: null, inflight: null };
+  if (!fleetGlobal.__maFleet) {
+    fleetGlobal.__maFleet = { memory: null, inflight: null, lastMiss: 0, diskChecked: false };
+  }
   return fleetGlobal.__maFleet;
+}
+
+function isCatalog(value: unknown): value is FleetCategory[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => {
+      if (!item || typeof item !== "object") return false;
+      return Array.isArray((item as FleetCategory).vehicles);
+    })
+  );
+}
+
+function readDisk(): FleetMemory | null {
+  try {
+    const parsed = JSON.parse(readFileSync(CACHE_FILE, "utf8")) as { at?: unknown; data?: unknown };
+    if (typeof parsed.at !== "number" || !isCatalog(parsed.data) || !parsed.data.length) return null;
+    return { at: parsed.at, data: parsed.data };
+  } catch {
+    return null;
+  }
+}
+
+function writeDisk(memory: FleetMemory) {
+  try {
+    mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
+    const temp = `${CACHE_FILE}.${process.pid}.tmp`;
+    writeFileSync(temp, JSON.stringify(memory));
+    renameSync(temp, CACHE_FILE);
+  } catch {
+    /* el contenedor puede no dejar escribir; la memoria sigue sirviendo la flota */
+  }
+}
+
+function storedFleet() {
+  const slot = fleetSlot();
+  if (!slot.memory && !slot.diskChecked) {
+    slot.memory = readDisk();
+    slot.diskChecked = true;
+  }
+  return slot.memory?.data.length ? slot.memory : null;
+}
+
+function remember(data: FleetCategory[]) {
+  const memory = { at: Date.now(), data };
+  fleetSlot().memory = memory;
+  fleetSlot().diskChecked = true;
+  writeDisk(memory);
+  return data;
 }
 
 async function pullFleet(): Promise<FleetCategory[]> {
   const slot = fleetSlot();
-  if (!hub360Config().configured) return slot.memory?.data ?? [];
+  const previous = storedFleet();
+  if (!hub360Config().configured) return previous?.data ?? [];
   const result = await hub360Fetch<{ results?: HubVehicle[] }>(channelPath("/vehicles/"), {
-    revalidate: 60,
-    timeoutMs: 7000,
+    cache: "no-store",
+    timeoutMs: 4000,
+    origin: FLEET_API_ORIGIN,
   });
   if (!result.ok) {
-    if (slot.memory) {
-      slot.memory = { data: slot.memory.data, at: Date.now() - (FRESH_MS - 20_000) };
-      return slot.memory.data;
+    if (previous) {
+      slot.memory = { data: previous.data, at: Date.now() - (FRESH_MS - 20_000) };
+      return previous.data;
     }
+    slot.lastMiss = Date.now();
     return [];
   }
   const data = catalogFromHub(result.data.results || []);
-  slot.memory = { at: Date.now(), data };
-  return data;
+  if (!data.length) {
+    if (previous) {
+      slot.memory = { data: previous.data, at: Date.now() };
+      return previous.data;
+    }
+    slot.lastMiss = Date.now();
+    return [];
+  }
+  return remember(data);
 }
 
 function refreshFleet() {
@@ -185,18 +253,70 @@ function refreshFleet() {
   return slot.inflight;
 }
 
-async function readPublishedFleet(): Promise<FleetCategory[]> {
+function scheduleRefresh() {
   const slot = fleetSlot();
-  const now = Date.now();
-  if (slot.memory && now - slot.memory.at < FRESH_MS) return slot.memory.data;
-  if (slot.memory && now - slot.memory.at < STALE_MS) {
+  if (slot.inflight) return;
+  const stored = storedFleet();
+  if (stored && Date.now() - stored.at < FRESH_MS) return;
+  if (!stored && Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) return;
+  try {
     after(() => {
       void refreshFleet();
     });
-    return slot.memory.data;
+  } catch {
+    void refreshFleet();
   }
-  return refreshFleet();
 }
 
-/** Catálogo público. La clave se queda en el servidor; la respuesta se reutiliza un minuto. */
+/** Copia ya guardada de producción. No llama a la red. */
+export function readFleetSnapshot(): FleetCategory[] {
+  const stored = storedFleet();
+  if (stored) {
+    if (Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
+    return stored.data;
+  }
+  scheduleRefresh();
+  return [];
+}
+
+export function fleetNavLinks(catalog: FleetCategory[]) {
+  return allVehicles(catalog).flatMap((vehicle) => {
+    if (!vehicle.slug || !vehicle.categorySlug || !vehicle.name) return [];
+    return [
+      {
+        name: vehicle.name,
+        category: vehicle.category || "Flota",
+        categorySlug: vehicle.categorySlug,
+        href: `/es/vehiculos/${vehicle.categorySlug}/${vehicle.slug}/`,
+      },
+    ];
+  });
+}
+
+async function readPublishedFleet(): Promise<FleetCategory[]> {
+  const stored = storedFleet();
+  if (stored) {
+    if (Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
+    return stored.data;
+  }
+  const slot = fleetSlot();
+  if (Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) {
+    scheduleRefresh();
+    return [];
+  }
+  const data = await refreshFleet();
+  if (!data.length) slot.lastMiss = Date.now();
+  return data;
+}
+
+/** Catálogo de producción. Con copia local responde al instante y renueva en segundo plano. */
 export const loadPublishedFleet = cache(readPublishedFleet);
+
+/** Una lectura al arrancar el proceso, antes de atender visitas. */
+export async function warmPublishedFleet() {
+  try {
+    await refreshFleet();
+  } catch {
+    /* si producción no responde, el sitio igual abre y reintenta después */
+  }
+}

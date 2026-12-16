@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { HeroMedia } from "@/components/home/HeroMedia";
 import { SearchWidget } from "@/components/home/SearchWidget";
@@ -8,7 +7,7 @@ import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
 import { allVehicles } from "@/lib/fleet";
 import { heroMedia } from "@/lib/hero";
-import { loadPublishedFleet } from "@/lib/hub360/fleet";
+import { loadPublishedFleet, readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/schema";
 import { formatUsd, site } from "@/lib/site";
@@ -22,8 +21,10 @@ export const metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default function SpanishHomePage() {
+export default async function SpanishHomePage() {
   const media = heroMedia();
+  const snapshot = readFleetSnapshot();
+  const fleet = snapshot.length ? snapshot : await loadPublishedFleet();
 
   return (
     <>
@@ -43,9 +44,7 @@ export default function SpanishHomePage() {
         </div>
       </section>
 
-      <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-14 text-sm text-muted">Cargando la flota…</p>}>
-        <HomeCatalog />
-      </Suspense>
+      <HomeCatalog fleet={fleet} />
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-semibold text-brand-dark">Cómo se alquila</h2>
@@ -121,13 +120,19 @@ export default function SpanishHomePage() {
   );
 }
 
-async function HomeCatalog() {
-  const fleet = await loadPublishedFleet();
+function HomeCatalog({ fleet }: { fleet: Awaited<ReturnType<typeof loadPublishedFleet>> }) {
   const vehicles = allVehicles(fleet);
   const featured = [...vehicles]
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
-  if (!featured.length && !fleet.length) return null;
+  if (!featured.length && !fleet.length) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 py-14">
+        <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
+        <p className="mt-2 text-muted">El catálogo de producción se está actualizando. Recarga en un momento para ver la flota.</p>
+      </section>
+    );
+  }
 
   return (
     <>

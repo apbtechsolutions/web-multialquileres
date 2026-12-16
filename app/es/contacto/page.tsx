@@ -27,32 +27,32 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="bg-surface">
+    <div className="relative overflow-hidden bg-[#f4f7fc]">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 right-0 h-72 w-[28rem] rounded-bl-[8rem] bg-[#dbe7ff]/80" />
+      <div aria-hidden="true" className="pointer-events-none absolute top-10 -right-16 h-56 w-56 rounded-full bg-[#c9dcff]/70 blur-2xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-96 rounded-full bg-[#e4edff] blur-2xl" />
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <JsonLd data={contactJsonLd} />
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <Breadcrumbs items={crumbs} />
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="relative mx-auto max-w-6xl px-4 py-8">
+        <Breadcrumbs items={crumbs} separator=">" />
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-xl">
             <h1 className="text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">Contáctanos</h1>
             <p className="mt-2 text-sm leading-6 text-muted">
               ¿Tienes una consulta? Escríbenos y nuestro equipo te responderá pronto. También puedes llamar o visitar la oficina que te quede más cerca.
             </p>
           </div>
-          <ul className="grid gap-1 text-sm sm:text-right">
-            <li>
-              <a className="inline-flex items-center gap-2 hover:underline" href={`mailto:${site.email}`}>
-                <MailIcon />
-                {site.email}
-              </a>
-            </li>
-            <li>
-              <a className="inline-flex items-center gap-2 hover:underline" href={`tel:${site.officePhoneTel}`}>
-                <PhoneIcon />
-                {site.officePhone}
-              </a>
-            </li>
-          </ul>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-brand-dark lg:pt-2">
+            <a className="inline-flex items-center gap-2 hover:underline" href={`mailto:${site.email}`}>
+              <MailIcon />
+              {site.email}
+            </a>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-slate-300 sm:block" />
+            <a className="inline-flex items-center gap-2 hover:underline" href={`tel:${site.officePhoneTel}`}>
+              <PhoneIcon />
+              {site.officePhone}
+            </a>
+          </div>
         </div>
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
           <ContactForm />

@@ -1,9 +1,8 @@
-import { Suspense } from "react";
 import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { allVehicles } from "@/lib/fleet";
-import { loadPublishedFleet } from "@/lib/hub360/fleet";
+import { loadPublishedFleet, readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { formatUsd } from "@/lib/site";
@@ -17,33 +16,9 @@ export const metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default function VehiclesPage() {
-  const crumbs = [
-    { name: "Inicio", path: "/es/" },
-    { name: "Vehículos", path: "/es/vehiculos/" },
-  ];
-
-  return (
-    <>
-      <JsonLd data={breadcrumbJsonLd(crumbs)} />
-      <Suspense
-        fallback={
-          <PageIntro
-            crumbs={crumbs}
-            eyebrow="Flota"
-            title="Autos publicados para alquilar en Panamá"
-            intro="Cargando el catálogo publicado…"
-          />
-        }
-      >
-        <VehiclesContent />
-      </Suspense>
-    </>
-  );
-}
-
-async function VehiclesContent() {
-  const fleet = await loadPublishedFleet();
+export default async function VehiclesPage() {
+  const snapshot = readFleetSnapshot();
+  const fleet = snapshot.length ? snapshot : await loadPublishedFleet();
   const vehicles = allVehicles(fleet);
   const prices = vehicles.map((item) => item.fromPrice).filter((price): price is number => price != null);
   const crumbs = [
@@ -53,6 +28,7 @@ async function VehiclesContent() {
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <PageIntro
         crumbs={crumbs}
         eyebrow="Flota"

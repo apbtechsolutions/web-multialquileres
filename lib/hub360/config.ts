@@ -1,3 +1,9 @@
+/**
+ * Catálogo público. Siempre el API de producción, aunque
+ * APBHUB360_API_URL apunte a otro ambiente para reservas.
+ */
+export const FLEET_API_ORIGIN = "https://apiprd-multi.apbhub360.com";
+
 /** Config server-only del canal APBHUB360. No exponer al browser. */
 export function hub360Config() {
   const apiUrl = (process.env.APBHUB360_API_URL || "https://apiprd-multi.apbhub360.com").replace(/\/$/, "");

@@ -33,11 +33,13 @@ export async function hub360Fetch<T>(
     revalidate?: number;
     timeoutMs?: number;
     headers?: Record<string, string>;
+    origin?: string;
   } = {},
 ): Promise<Hub360Result<T>> {
   const cfg = hub360Config();
   const correlationId = options.correlationId || newId();
-  if (!cfg.configured) {
+  const origin = (options.origin || cfg.apiUrl).replace(/\/$/, "");
+  if (!cfg.apiKey || !origin) {
     return {
       ok: false,
       status: 503,
@@ -50,7 +52,7 @@ export async function hub360Fetch<T>(
   const method = (options.method || "GET").toUpperCase();
   const url = path.startsWith("http")
     ? path
-    : `${cfg.apiUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    : `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 
   const headers: Record<string, string> = {
     Accept: "application/json",
