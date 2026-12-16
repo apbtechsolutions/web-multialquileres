@@ -21,7 +21,7 @@ const COUNTRY_CODES = [
 ];
 
 const inputClass =
-  "h-12 w-full rounded-xl border border-line bg-white text-sm text-ink transition placeholder:text-[#98a2b3] focus:border-brand";
+  "box-border h-12 w-full min-w-0 max-w-full rounded-xl border border-line bg-white text-sm text-ink transition placeholder:text-[#98a2b3] focus:border-brand";
 
 const LOGIN_INTRO =
   "Entra con tu cuenta o regístrate. Solo pueden crear cuenta las personas de 18 años o más, y las reservas hechas con el mismo correo aparecen al iniciar sesión.";
@@ -324,15 +324,15 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
   );
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 pb-14">
-      <section className="rounded-[28px] bg-surface px-5 py-7 sm:px-8 sm:py-8">
+    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-clip px-4 pt-4 pb-14">
+      <section className="min-w-0 overflow-hidden rounded-[28px] bg-surface px-4 py-7 sm:px-8 sm:py-8">
         <p className="text-xs font-bold tracking-[0.16em] text-brand uppercase">Cuenta</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">
           {tab === "entrar" ? "Iniciar sesión" : "Registrarse"}
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted">{tab === "entrar" ? LOGIN_INTRO : REGISTER_INTRO}</p>
 
-        <div className="mt-6 rounded-3xl border border-white bg-white px-4 py-5 shadow-[0_12px_40px_rgba(25,37,119,0.08)] sm:px-6 sm:py-6">
+        <div className="mt-6 min-w-0 overflow-hidden rounded-3xl border border-white bg-white px-4 py-5 shadow-[0_12px_40px_rgba(25,37,119,0.08)] sm:px-6 sm:py-6">
           <div className="mb-6 flex justify-center gap-2" role="tablist" aria-label="Cuenta">
             <TabButton
               id="entrar"
@@ -358,7 +358,7 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
           </div>
 
           {tab === "entrar" ? (
-            <form onSubmit={enter} className="grid gap-4">
+            <form onSubmit={enter} className="grid min-w-0 gap-4">
               <IconField label="Correo electrónico" name="email" type="email" autoComplete="username" placeholder="ejemplo@correo.com" icon={<MailIcon />} value={email} onChange={setEmail} />
               <PasswordField label="Contraseña" name="password" autoComplete="current-password" placeholder="Ingresa tu contraseña" />
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
@@ -389,14 +389,16 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
               <SubmitButton disabled={submitting}>{submitting ? "Entrando…" : "Iniciar sesión"}</SubmitButton>
             </form>
           ) : (
-            <form onSubmit={register} className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={register} className="grid min-w-0 gap-4">
+              <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 <IconField label="Nombre" name="first_name" autoComplete="given-name" placeholder="Tu nombre" icon={<UserIcon />} />
                 <IconField label="Apellido" name="last_name" autoComplete="family-name" placeholder="Tu apellido" icon={<UserIcon />} />
+                <div className="col-span-2 min-w-0 sm:col-span-1">
+                  <BirthField value={birthDate} onChange={setBirthDate} min={limits.min} max={limits.max} />
+                </div>
               </div>
-              <BirthField value={birthDate} onChange={setBirthDate} min={limits.min} max={limits.max} />
               <IconField label="Correo electrónico" name="email" type="email" autoComplete="email" placeholder="ejemplo@correo.com" icon={<MailIcon />} />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <PhoneField label="Teléfono" name="phone" codeName="phone_code" autoComplete="tel" />
                 <PhoneField label="Celular" name="mobile" codeName="mobile_code" autoComplete="tel" />
               </div>
@@ -487,11 +489,11 @@ function IconField({
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">{icon}</span>
         <input
           id={id}
@@ -528,11 +530,11 @@ function BirthField({ value, onChange, min, max }: { value: string; onChange: (i
   }
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
         Fecha de nacimiento
       </label>
-      <div className="relative">
+      <div className="relative min-w-0 overflow-hidden">
         <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">
           <CalendarIcon />
         </span>
@@ -560,7 +562,7 @@ function BirthField({ value, onChange, min, max }: { value: string; onChange: (i
             onChange(event.target.value);
             setText(birthTextFromIso(event.target.value));
           }}
-          className="absolute inset-y-0 right-0 w-12 cursor-pointer opacity-0"
+          className="absolute inset-y-0 right-0 h-full w-11 max-w-11 min-w-0 cursor-pointer opacity-0 [min-inline-size:0]"
         />
         <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[#7b8798]">
           <CalendarIcon />
@@ -578,11 +580,11 @@ function PasswordField({ label, name, autoComplete, placeholder }: { label: stri
   const id = useId();
   const [visible, setVisible] = useState(false);
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">
           <LockIcon />
         </span>
@@ -613,11 +615,11 @@ function PasswordField({ label, name, autoComplete, placeholder }: { label: stri
 function PhoneField({ label, name, codeName, autoComplete }: { label: string; name: string; codeName: string; autoComplete: string }) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
         {label}
       </label>
-      <div className="flex h-12 items-center rounded-xl border border-line bg-white focus-within:border-brand">
+      <div className="flex h-12 min-w-0 max-w-full items-center overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand">
         <span className="pointer-events-none pl-3.5 text-[#7b8798]">
           <PhoneIcon />
         </span>

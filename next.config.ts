@@ -18,7 +18,7 @@ const securityHeaders = [
       "form-action 'self' mailto: https://wa.me https://api.whatsapp.com",
       "frame-ancestors 'self'",
       "frame-src 'self' https://www.openstreetmap.org https://www.google.com https://maps.google.com",
-      "img-src 'self' data: blob: https://rently.blob.core.windows.net https://cdn-br.rently.com.ar https://*.tile.openstreetmap.org",
+      "img-src 'self' data: blob: https://rently.blob.core.windows.net https://cdn-br.rently.com.ar https://apiprd-multi.apbhub360.com https://*.r2.cloudflarestorage.com https://*.tile.openstreetmap.org",
       "font-src 'self' data:",
       "style-src 'self' 'unsafe-inline'",
       `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://www.googletagmanager.com https://www.google-analytics.com`,
@@ -45,6 +45,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "rently.blob.core.windows.net" },
       { protocol: "https", hostname: "cdn-br.rently.com.ar" },
+      { protocol: "https", hostname: "apiprd-multi.apbhub360.com" },
+      { protocol: "https", hostname: "*.r2.cloudflarestorage.com" },
     ],
   },
   async headers() {

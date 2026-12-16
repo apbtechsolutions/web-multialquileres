@@ -2,7 +2,7 @@ import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { allVehicles } from "@/lib/fleet";
-import { loadPublishedFleet, readFleetSnapshot } from "@/lib/hub360/fleet";
+import { readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { formatUsd } from "@/lib/site";
@@ -17,8 +17,7 @@ export const metadata = pageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function VehiclesPage() {
-  const snapshot = readFleetSnapshot();
-  const fleet = snapshot.length ? snapshot : await loadPublishedFleet();
+  const fleet = readFleetSnapshot();
   const vehicles = allVehicles(fleet);
   const prices = vehicles.map((item) => item.fromPrice).filter((price): price is number => price != null);
   const crumbs = [

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
 import path from "path";
 import { cache } from "react";
 import { after } from "next/server";
+import publishedCatalog from "@/data/fleet.json";
 import { allVehicles } from "@/lib/fleet";
 import { FLEET_API_ORIGIN, hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
@@ -197,6 +198,8 @@ function writeDisk(memory: FleetMemory) {
   }
 }
 
+const publishedFleet = publishedCatalog as FleetCategory[];
+
 function storedFleet() {
   const slot = fleetSlot();
   if (!slot.memory && !slot.diskChecked) {
@@ -204,6 +207,11 @@ function storedFleet() {
     slot.diskChecked = true;
   }
   return slot.memory?.data.length ? slot.memory : null;
+}
+
+/** Lo que se pinta ya: la última flota de producción, o el catálogo publicado si aún no llegó. */
+function visibleFleet() {
+  return storedFleet()?.data.length ? storedFleet()!.data : publishedFleet;
 }
 
 function remember(data: FleetCategory[]) {
@@ -268,15 +276,11 @@ function scheduleRefresh() {
   }
 }
 
-/** Copia ya guardada de producción. No llama a la red. */
+/** Catálogo para pintar la página. No espera a la red. */
 export function readFleetSnapshot(): FleetCategory[] {
   const stored = storedFleet();
-  if (stored) {
-    if (Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
-    return stored.data;
-  }
-  scheduleRefresh();
-  return [];
+  if (!stored || Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
+  return visibleFleet();
 }
 
 export function fleetNavLinks(catalog: FleetCategory[]) {
@@ -294,19 +298,7 @@ export function fleetNavLinks(catalog: FleetCategory[]) {
 }
 
 async function readPublishedFleet(): Promise<FleetCategory[]> {
-  const stored = storedFleet();
-  if (stored) {
-    if (Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
-    return stored.data;
-  }
-  const slot = fleetSlot();
-  if (Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) {
-    scheduleRefresh();
-    return [];
-  }
-  const data = await refreshFleet();
-  if (!data.length) slot.lastMiss = Date.now();
-  return data;
+  return readFleetSnapshot();
 }
 
 /** Catálogo de producción. Con copia local responde al instante y renueva en segundo plano. */
