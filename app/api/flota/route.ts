@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+import { allVehicles } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
+
+export async function GET() {
+  const vehicles = allVehicles(await loadPublishedFleet()).map((vehicle) => ({
+    slug: vehicle.slug,
+    brand: vehicle.brand,
+    model: vehicle.model,
+    name: vehicle.name,
+    category: vehicle.category,
+    passengers: vehicle.passengers,
+    bigLuggage: vehicle.bigLuggage,
+    transmission: vehicle.transmission,
+    airConditioner: vehicle.airConditioner,
+    image: vehicle.image,
+  }));
+  return NextResponse.json({ vehicles });
+}
