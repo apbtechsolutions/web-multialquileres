@@ -1,6 +1,6 @@
 /** Config server-only del canal APBHUB360. No exponer al browser. */
 export function hub360Config() {
-  const apiUrl = (process.env.APBHUB360_API_URL || "").replace(/\/$/, "");
+  const apiUrl = (process.env.APBHUB360_API_URL || "https://apiprd-multi.apbhub360.com").replace(/\/$/, "");
   const apiKey = process.env.APBHUB360_API_TOKEN || process.env.APBHUB360_API_KEY || "";
   const channelPrefix = (process.env.APBHUB360_CHANNEL_PREFIX || "/api/v1/channel").replace(/\/$/, "");
   const webhookSecret = process.env.APBHUB360_WEBHOOK_SECRET || "";

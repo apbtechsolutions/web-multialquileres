@@ -2,7 +2,8 @@ import { SearchResults } from "@/components/booking/SearchResults";
 import { SearchWidget } from "@/components/home/SearchWidget";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { getAllVehicles } from "@/lib/fleet";
+import { allVehicles } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { readTrip } from "@/lib/trip";
@@ -32,7 +33,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         title="Elige el auto para estas fechas"
         intro="Indica el lugar de entrega, el lugar de devolución y las fechas. Con esos datos eliges el auto de la reserva."
       />
-      {ready ? <SearchResults trip={trip} vehicles={getAllVehicles()} /> : (
+      {ready ? <SearchResults trip={trip} vehicles={allVehicles(await loadPublishedFleet())} /> : (
         <div className="mx-auto max-w-xl px-4 py-10">
           <SearchWidget defaults={trip} />
         </div>

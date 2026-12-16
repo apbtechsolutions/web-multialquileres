@@ -4,22 +4,19 @@ import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
-import { fleet, getCategory } from "@/lib/fleet";
+import { findCategory } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { formatUsd } from "@/lib/site";
 
 type Params = { categoria: string };
 
-export function generateStaticParams() {
-  return fleet.map((category) => ({ categoria: category.slug }));
-}
-
-export const dynamicParams = false;
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { categoria } = await params;
-  const category = getCategory(categoria);
+  const category = findCategory(await loadPublishedFleet(), categoria);
   if (!category) return {};
   return pageMetadata({
     title: `${category.title} | Multialquileres`,
@@ -30,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function CategoryPage({ params }: { params: Promise<Params> }) {
   const { categoria } = await params;
-  const category = getCategory(categoria);
+  const category = findCategory(await loadPublishedFleet(), categoria);
   if (!category) notFound();
   const crumbs = [
     { name: "Inicio", path: "/es/" },

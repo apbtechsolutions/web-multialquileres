@@ -1,7 +1,8 @@
 import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { getAllVehicles } from "@/lib/fleet";
+import { allVehicles } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { formatUsd } from "@/lib/site";
@@ -13,8 +14,11 @@ export const metadata = pageMetadata({
   path: "/es/vehiculos/",
 });
 
-export default function VehiclesPage() {
-  const vehicles = getAllVehicles();
+export const revalidate = 60;
+
+export default async function VehiclesPage() {
+  const fleet = await loadPublishedFleet();
+  const vehicles = allVehicles(fleet);
   const prices = vehicles.map((item) => item.fromPrice).filter((price): price is number => price != null);
   const crumbs = [
     { name: "Inicio", path: "/es/" },
@@ -28,10 +32,14 @@ export default function VehiclesPage() {
         crumbs={crumbs}
         eyebrow="Flota"
         title="Autos publicados para alquilar en Panamá"
-        intro={`El catálogo reúne ${vehicles.length} modelos en cinco categorías. Las tarifas de referencia van de ${formatUsd(Math.min(...prices))} a ${formatUsd(Math.max(...prices))} por día. Filtra por categoría, transmisión, combustible o pasajeros y pide la cotización del modelo que te interese.`}
+        intro={
+          vehicles.length
+            ? `La flota de APBHUB360 reúne ${vehicles.length} modelos en ${fleet.length} ${fleet.length === 1 ? "categoría" : "categorías"}.${prices.length ? ` Las tarifas de referencia van de ${formatUsd(Math.min(...prices))} a ${formatUsd(Math.max(...prices))} por día.` : ""} Filtra por categoría, transmisión, combustible o pasajeros y pide la cotización del modelo que te interese.`
+            : "No pudimos leer la flota de APBHUB360 en este momento."
+        }
       />
       <div className="mx-auto max-w-6xl px-4 py-10">
-        <FleetExplorer />
+        <FleetExplorer fleet={fleet} />
       </div>
     </>
   );

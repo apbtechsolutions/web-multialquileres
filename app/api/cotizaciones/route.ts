@@ -21,6 +21,9 @@ export async function POST(request: Request) {
     trip?: Record<string, string>;
     vehiculo?: { slug?: string; id?: number | string; name?: string };
     conductor?: Record<string, string>;
+    notes?: string;
+    deliver_email?: boolean;
+    deliver_whatsapp?: boolean;
     idempotency_key?: string;
   };
 
@@ -47,7 +50,12 @@ export async function POST(request: Request) {
 
   const result = await hub360Fetch<Record<string, unknown>>(channelPath("/quotes/"), {
     method: "POST",
-    body: mapped,
+    body: {
+      ...mapped,
+      notes: typeof payload.notes === "string" ? payload.notes.slice(0, 2000) : "",
+      deliver_email: Boolean(payload.deliver_email),
+      deliver_whatsapp: Boolean(payload.deliver_whatsapp),
+    },
     idempotencyKey,
     correlationId,
   });
@@ -64,10 +72,13 @@ export async function POST(request: Request) {
     );
   }
 
+  const quote = result.data;
   return NextResponse.json(
     {
       ok: true,
-      quote: result.data,
+      quote,
+      email_sent: Boolean(quote.email_sent),
+      email_error: typeof quote.email_error === "string" ? quote.email_error : "",
       correlation_id: result.correlationId,
     },
     { status: 201 },

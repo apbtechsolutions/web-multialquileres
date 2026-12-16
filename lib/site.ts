@@ -51,6 +51,10 @@ export function whatsappHref(text: string = site.whatsappMessage) {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
+export function whatsappComposeHref(text: string) {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 export function formatUsd(value: number) {
   return new Intl.NumberFormat("es-PA", {
     style: "currency",

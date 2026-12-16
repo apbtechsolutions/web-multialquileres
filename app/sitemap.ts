@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
 import { branches } from "@/data/branches";
 import { faqTopics } from "@/data/faqs";
-import { fleet, vehiclePath } from "@/lib/fleet";
+import { vehiclePath } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { absoluteUrl } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const fleet = await loadPublishedFleet();
   const staticPaths = [
     "/es/",
     "/es/vehiculos/",

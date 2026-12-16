@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
-import { fleet } from "@/lib/fleet";
+import type { FleetCategory } from "@/types/content";
 
-export function FleetExplorer() {
+export function FleetExplorer({ fleet }: { fleet: FleetCategory[] }) {
   const [category, setCategory] = useState("todas");
   const [transmission, setTransmission] = useState("todas");
   const [fuel, setFuel] = useState("todos");
@@ -21,7 +21,7 @@ export function FleetExplorer() {
       })
       .filter((vehicle) => (fuel === "todos" ? true : vehicle.fuel === fuel))
       .filter((vehicle) => (vehicle.passengers ?? 0) >= Number(passengers));
-  }, [category, transmission, fuel, passengers]);
+  }, [fleet, category, transmission, fuel, passengers]);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
@@ -53,6 +53,8 @@ export function FleetExplorer() {
             <option value="todos">Todos</option>
             <option value="Gasolina">Gasolina</option>
             <option value="Diésel">Diésel</option>
+            <option value="Híbrido">Híbrido</option>
+            <option value="Eléctrico">Eléctrico</option>
           </select>
         </label>
         <label className="grid gap-1 text-sm font-medium">
@@ -66,9 +68,13 @@ export function FleetExplorer() {
         <p className="text-sm text-muted">{vehicles.length} modelos en el catálogo publicado</p>
       </form>
       <div className="grid gap-4 sm:grid-cols-2">
-        {vehicles.map((vehicle) => (
-          <VehicleCard key={vehicle.slug} vehicle={vehicle} />
-        ))}
+        {vehicles.length ? (
+          vehicles.map((vehicle) => (
+            <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
+          ))
+        ) : (
+          <p className="text-sm text-muted">No hay modelos de la flota de APBHUB360 para estos filtros.</p>
+        )}
       </div>
     </div>
   );

@@ -70,7 +70,8 @@ export function SearchWidget({ defaults }: { defaults?: Partial<TripQuery> }) {
           className="rounded-full border border-brand px-4 py-3 font-semibold text-brand hover:bg-surface"
           onClick={(event) => {
             const form = event.currentTarget.form;
-            if (form) navigate(form, "cotizar");
+            if (!form || !form.reportValidity()) return;
+            navigate(form, "cotizar");
           }}
         >
           Cotizar

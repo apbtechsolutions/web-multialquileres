@@ -30,6 +30,7 @@ export async function hub360Fetch<T>(
     idempotencyKey?: string;
     correlationId?: string;
     cache?: RequestCache;
+    revalidate?: number;
   } = {},
 ): Promise<Hub360Result<T>> {
   const cfg = hub360Config();
@@ -63,12 +64,17 @@ export async function hub360Fetch<T>(
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    const init: RequestInit & { next?: { revalidate: number } } = {
       method,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      cache: options.cache || "no-store",
-    });
+    };
+    if (typeof options.revalidate === "number") {
+      init.next = { revalidate: options.revalidate };
+    } else {
+      init.cache = options.cache || "no-store";
+    }
+    response = await fetch(url, init);
   } catch (error) {
     return {
       ok: false,

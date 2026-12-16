@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
-import { fleet, getRelated, getVehicle, vehiclePath } from "@/lib/fleet";
+import { findVehicle, relatedVehicles, vehiclePath } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { absoluteUrl, formatUsd, site } from "@/lib/site";
@@ -12,17 +13,11 @@ import type { Vehicle } from "@/types/content";
 
 type Params = { categoria: string; slug: string };
 
-export function generateStaticParams() {
-  return fleet.flatMap((category) =>
-    category.vehicles.map((vehicle) => ({ categoria: category.slug, slug: vehicle.slug })),
-  );
-}
-
-export const dynamicParams = false;
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { categoria, slug } = await params;
-  const vehicle = getVehicle(categoria, slug);
+  const vehicle = findVehicle(await loadPublishedFleet(), categoria, slug);
   if (!vehicle) return {};
   const price = vehicle.fromPrice != null ? ` Tarifa de referencia desde ${formatUsd(vehicle.fromPrice)} por día.` : "";
   return pageMetadata({
@@ -62,9 +57,10 @@ function carJsonLd(vehicle: Vehicle) {
 
 export default async function VehiclePage({ params }: { params: Promise<Params> }) {
   const { categoria, slug } = await params;
-  const vehicle = getVehicle(categoria, slug);
+  const catalog = await loadPublishedFleet();
+  const vehicle = findVehicle(catalog, categoria, slug);
   if (!vehicle) notFound();
-  const related = getRelated(vehicle);
+  const related = relatedVehicles(catalog, vehicle);
   const crumbs = [
     { name: "Inicio", path: "/es/" },
     { name: "Vehículos", path: "/es/vehiculos/" },

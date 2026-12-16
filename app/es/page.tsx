@@ -4,7 +4,8 @@ import { SearchWidget } from "@/components/home/SearchWidget";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
-import { fleet, getAllVehicles } from "@/lib/fleet";
+import { allVehicles } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/schema";
 import { formatUsd, site } from "@/lib/site";
@@ -16,22 +17,14 @@ export const metadata = pageMetadata({
   path: "/es/",
 });
 
-const featuredOrder = [
-  "Chevrolet BUSITO",
-  "Chevrolet SPARK",
-  "Kia PICANTO",
-  "Kia PICANTO XLINE",
-  "Kia PICANTO 2026",
-  "Hyundai ATOS",
-];
-
-export default function SpanishHomePage() {
-  const vehicles = getAllVehicles();
-  const featured = featuredOrder
-    .map((name) => vehicles.find((vehicle) => vehicle.name === name))
-    .filter((vehicle) => vehicle != null);
+export default async function SpanishHomePage() {
+  const fleet = await loadPublishedFleet();
+  const vehicles = allVehicles(fleet);
+  const featured = [...vehicles]
+    .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
+    .slice(0, 6);
   const prices = vehicles.map((vehicle) => vehicle.fromPrice).filter((price): price is number => price != null);
-  const minPrice = Math.min(...prices);
+  const minPrice = prices.length ? Math.min(...prices) : null;
 
   return (
     <>
@@ -48,7 +41,9 @@ export default function SpanishHomePage() {
               Grupo Cáceres, S.A. opera Multialquileres Panamá para alquilar autos en Ciudad de Panamá, con puntos publicados en Vía Veneto, El Cangrejo, Tocumen, Panamá Pacífico y David.
             </p>
             <p className="mt-4 max-w-xl text-sm leading-6 text-white/75">
-              El catálogo público reúne {vehicles.length} modelos. La tarifa diaria de referencia más baja publicada es {formatUsd(minPrice)}. Esa cifra no reserva el auto ni incluye extras.
+              {vehicles.length
+                ? `La flota de APBHUB360 reúne ${vehicles.length} modelos.${minPrice != null ? ` La tarifa diaria de referencia más baja es ${formatUsd(minPrice)}.` : ""} Esa cifra no reserva el auto ni incluye extras.`
+                : "No pudimos leer la flota de APBHUB360 en este momento."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/es/vehiculos/" className="rounded-full bg-white px-5 py-3 font-semibold text-brand-dark">
@@ -68,18 +63,22 @@ export default function SpanishHomePage() {
           <div>
             <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
             <p className="mt-2 max-w-2xl text-muted">
-              Estos seis modelos aparecen primero en la portada publicada. El resto de la flota está en el catálogo, agrupado por categoría.
+              Estos modelos están en la flota publicada de APBHUB360. El resto está en el catálogo, agrupado por categoría.
             </p>
           </div>
           <Link href="/es/vehiculos/" className="hidden font-semibold text-brand hover:underline sm:inline">
             Ver todos los vehículos
           </Link>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((vehicle) => (
-            <VehicleCard key={vehicle.slug} vehicle={vehicle} />
-          ))}
-        </div>
+        {featured.length ? (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((vehicle) => (
+              <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 text-muted">La flota se muestra cuando APBHUB360 responde.</p>
+        )}
       </section>
 
       <section className="bg-surface">

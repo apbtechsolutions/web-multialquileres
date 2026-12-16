@@ -1,4 +1,6 @@
 import { RequestForm } from "@/components/forms/RequestForm";
+import { allVehicles } from "@/lib/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/lib/seo";
@@ -11,7 +13,8 @@ export const metadata = pageMetadata({
   path: "/es/rentas-corporativas/",
 });
 
-export default function CorporatePage() {
+export default async function CorporatePage() {
+  const vehicles = allVehicles(await loadPublishedFleet());
   const crumbs = [
     { name: "Inicio", path: "/es/" },
     { name: "Rentas corporativas", path: "/es/rentas-corporativas/" },
@@ -26,7 +29,7 @@ export default function CorporatePage() {
         intro="El sitio publicado dice que el programa de cuentas corporativas ofrece ventajas para la empresa y pide dejar los datos para que un ejecutivo llame. No publica descuentos, requisitos ni un contrato tipo. Esta página solo prepara el mensaje de contacto."
       />
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <RequestForm intent="corporativo" />
+        <RequestForm intent="corporativo" vehicles={vehicles} />
       </div>
     </>
   );

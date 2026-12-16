@@ -49,8 +49,8 @@ export function bookingPayloadFromWeb(input: {
   const conductor = input.conductor || {};
   const vehicle = input.vehiculo || {};
   const slug = String(vehicle.slug || trip.vehiculo || "").trim();
-  const legacy =
-    vehicle.id != null && String(vehicle.id).trim() !== "" ? Number(vehicle.id) : undefined;
+  const legacyNumber = Number(vehicle.id);
+  const legacy = Number.isInteger(legacyNumber) && legacyNumber > 0 ? legacyNumber : undefined;
 
   return {
     pickup_branch_code: branchCodeFromSlug(String(trip.entrega || "")),
