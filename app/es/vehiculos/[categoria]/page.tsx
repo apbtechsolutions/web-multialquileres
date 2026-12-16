@@ -12,7 +12,7 @@ import { formatUsd } from "@/lib/site";
 
 type Params = { categoria: string };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { categoria } = await params;

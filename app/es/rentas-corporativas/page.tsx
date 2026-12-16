@@ -13,6 +13,8 @@ export const metadata = pageMetadata({
   path: "/es/rentas-corporativas/",
 });
 
+export const dynamic = "force-dynamic";
+
 export default async function CorporatePage() {
   const vehicles = allVehicles(await loadPublishedFleet());
   const crumbs = [

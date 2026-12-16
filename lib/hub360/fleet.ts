@@ -140,11 +140,11 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
     .sort((left, right) => left.name.localeCompare(right.name, "es"));
 }
 
-/** Flota pública de APBHUB360. Se renueva cada minuto; no usa el catálogo estático. */
+/** Flota pública de APBHUB360. Se lee en cada petición para usar la clave del servidor. */
 export async function loadPublishedFleet(): Promise<FleetCategory[]> {
   if (!hub360Config().configured) return [];
   const result = await hub360Fetch<{ results?: HubVehicle[] }>(channelPath("/vehicles/"), {
-    revalidate: 60,
+    cache: "no-store",
   });
   if (!result.ok) return [];
   return catalogFromHub(result.data.results || []);

@@ -5,6 +5,8 @@ import { vehiclePath } from "@/lib/fleet";
 import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { absoluteUrl } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fleet = await loadPublishedFleet();
   const staticPaths = [

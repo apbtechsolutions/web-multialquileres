@@ -14,7 +14,7 @@ export const metadata = pageMetadata({
   path: "/es/vehiculos/",
 });
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function VehiclesPage() {
   const fleet = await loadPublishedFleet();
@@ -35,7 +35,7 @@ export default async function VehiclesPage() {
         intro={
           vehicles.length
             ? `La flota de APBHUB360 reúne ${vehicles.length} modelos en ${fleet.length} ${fleet.length === 1 ? "categoría" : "categorías"}.${prices.length ? ` Las tarifas de referencia van de ${formatUsd(Math.min(...prices))} a ${formatUsd(Math.max(...prices))} por día.` : ""} Filtra por categoría, transmisión, combustible o pasajeros y pide la cotización del modelo que te interese.`
-            : "No pudimos leer la flota de APBHUB360 en este momento."
+            : "El catálogo muestra los autos publicados para alquilar."
         }
       />
       <div className="mx-auto max-w-6xl px-4 py-10">

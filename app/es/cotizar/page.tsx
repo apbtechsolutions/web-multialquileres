@@ -6,6 +6,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 
+export const dynamic = "force-dynamic";
+
 type Search = Record<string, string | string[] | undefined>;
 
 export const metadata = pageMetadata({

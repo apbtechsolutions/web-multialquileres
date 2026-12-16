@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { HeroMedia } from "@/components/home/HeroMedia";
 import { SearchWidget } from "@/components/home/SearchWidget";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
 import { allVehicles } from "@/lib/fleet";
+import { heroMedia } from "@/lib/hero";
 import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/schema";
@@ -17,53 +19,40 @@ export const metadata = pageMetadata({
   path: "/es/",
 });
 
+export const dynamic = "force-dynamic";
+
 export default async function SpanishHomePage() {
   const fleet = await loadPublishedFleet();
   const vehicles = allVehicles(fleet);
   const featured = [...vehicles]
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
-  const prices = vehicles.map((vehicle) => vehicle.fromPrice).filter((price): price is number => price != null);
-  const minPrice = prices.length ? Math.min(...prices) : null;
+  const media = heroMedia();
 
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
-      <section className="bg-brand-dark text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
-          <div>
-            <p className="text-sm font-semibold tracking-wide text-white/70 uppercase">Ciudad de Panamá</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
-              Alquiler de autos en Panamá con Multialquileres
-            </h1>
-            <p className="mt-4 max-w-xl text-lg leading-8 text-white/85">
-              Grupo Cáceres, S.A. opera Multialquileres Panamá para alquilar autos en Ciudad de Panamá, con puntos publicados en Vía Veneto, El Cangrejo, Tocumen, Panamá Pacífico y David.
-            </p>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-white/75">
-              {vehicles.length
-                ? `La flota de APBHUB360 reúne ${vehicles.length} modelos.${minPrice != null ? ` La tarifa diaria de referencia más baja es ${formatUsd(minPrice)}.` : ""} Esa cifra no reserva el auto ni incluye extras.`
-                : "No pudimos leer la flota de APBHUB360 en este momento."}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/es/vehiculos/" className="rounded-full bg-white px-5 py-3 font-semibold text-brand-dark">
-                Ver la flota
-              </Link>
-              <Link href="/es/contacto/" className="rounded-full border border-white/40 px-5 py-3 font-semibold">
-                Ver sucursales
-              </Link>
+      <section className="bg-surface">
+        <div className="relative h-[46vh] min-h-[240px] max-h-[460px] overflow-hidden bg-brand-dark">
+          <HeroMedia media={media} />
+        </div>
+        <div className="relative z-10 mx-auto -mt-16 max-w-6xl px-4 pb-8">
+          <div className="rounded-2xl border border-line bg-white p-4 shadow-xl sm:p-5">
+            <h1 className="text-2xl font-semibold text-brand sm:text-3xl">Alquiler de autos en Panamá con Multialquileres</h1>
+            <div className="mt-4">
+              <SearchWidget layout="bar" />
             </div>
           </div>
-          <SearchWidget />
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14">
+      {featured.length ? <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
             <p className="mt-2 max-w-2xl text-muted">
-              Estos modelos están en la flota publicada de APBHUB360. El resto está en el catálogo, agrupado por categoría.
+              Modelos publicados para alquilar. El resto está en el catálogo, agrupado por categoría.
             </p>
           </div>
           <Link href="/es/vehiculos/" className="hidden font-semibold text-brand hover:underline sm:inline">
@@ -76,12 +65,10 @@ export default async function SpanishHomePage() {
               <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
             ))}
           </div>
-        ) : (
-          <p className="mt-8 text-muted">La flota se muestra cuando APBHUB360 responde.</p>
-        )}
-      </section>
+        ) : null}
+      </section> : null}
 
-      <section className="bg-surface">
+      {fleet.length ? <section className="bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-14">
           <h2 className="text-3xl font-semibold text-brand-dark">Categorías publicadas</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +88,7 @@ export default async function SpanishHomePage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> : null}
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-semibold text-brand-dark">Cómo se alquila</h2>

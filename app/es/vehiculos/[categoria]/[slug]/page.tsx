@@ -13,7 +13,7 @@ import type { Vehicle } from "@/types/content";
 
 type Params = { categoria: string; slug: string };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { categoria, slug } = await params;

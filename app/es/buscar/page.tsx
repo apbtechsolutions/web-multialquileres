@@ -15,6 +15,8 @@ export const metadata = pageMetadata({
   path: "/es/buscar/",
 });
 
+export const dynamic = "force-dynamic";
+
 type Search = Record<string, string | string[] | undefined>;
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Search> }) {
