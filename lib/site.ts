@@ -7,6 +7,8 @@ export const site = {
   email: "info@multialquileres.com.pa",
   phone: "+507 6406 7623",
   phoneTel: "+50764067623",
+  officePhone: "+507 6585-1514",
+  officePhoneTel: "+50765851514",
   whatsapp:
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "50764067623",
   whatsappMessage:
