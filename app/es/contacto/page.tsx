@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { RequestForm } from "@/components/forms/RequestForm";
-import { PageIntro } from "@/components/layout/PageIntro";
+import { ContactForm } from "@/components/contact/ContactForm";
+import { OfficeColumn } from "@/components/contact/OfficeColumn";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { branches } from "@/data/branches";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { absoluteUrl, site } from "@/lib/site";
@@ -17,7 +16,7 @@ export const metadata = pageMetadata({
 export default function ContactPage() {
   const crumbs = [
     { name: "Inicio", path: "/es/" },
-    { name: "Contacto", path: "/es/contacto/" },
+    { name: "Contáctanos", path: "/es/contacto/" },
   ];
   const contactJsonLd = {
     "@context": "https://schema.org",
@@ -28,32 +27,55 @@ export default function ContactPage() {
   };
 
   return (
-    <>
+    <div className="bg-surface">
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <JsonLd data={contactJsonLd} />
-      <PageIntro
-        crumbs={crumbs}
-        eyebrow="Contacto"
-        title="Habla con Multialquileres Panamá"
-        intro={`El teléfono principal publicado es ${site.phone} y el correo es ${site.email}. Cada sucursal tiene además sus propios números. El formulario arma un mensaje de WhatsApp; no guarda los datos en un servidor.`}
-      />
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-2">
-        <RequestForm intent="contacto" />
-        <div className="grid gap-4">
-          {branches.map((branch) => (
-            <article key={branch.slug} className="rounded-2xl border border-line p-4">
-              <h2 className="text-lg font-semibold text-brand-dark">
-                <Link href={`/es/sucursales/${branch.slug}/`} className="hover:underline">
-                  {branch.name}
-                </Link>
-              </h2>
-              <p className="mt-1 text-sm text-muted">{branch.address}</p>
-              <p className="mt-2 text-sm">{branch.phones.join(" · ")}</p>
-              {branch.landline ? <p className="text-sm">Fijo: {branch.landline}</p> : null}
-            </article>
-          ))}
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <Breadcrumbs items={crumbs} />
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">Contáctanos</h1>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              ¿Tienes una consulta? Escríbenos y nuestro equipo te responderá pronto. También puedes llamar o visitar la oficina que te quede más cerca.
+            </p>
+          </div>
+          <ul className="grid gap-1 text-sm sm:text-right">
+            <li>
+              <a className="inline-flex items-center gap-2 hover:underline" href={`mailto:${site.email}`}>
+                <MailIcon />
+                {site.email}
+              </a>
+            </li>
+            <li>
+              <a className="inline-flex items-center gap-2 hover:underline" href={`tel:${site.officePhoneTel}`}>
+                <PhoneIcon />
+                {site.officePhone}
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+          <ContactForm />
+          <OfficeColumn />
         </div>
       </div>
-    </>
+    </div>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />
+      <path d="m4 7 8 6 8-6" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M7 3.5h2.5l1 3-1.7 1a11 11 0 0 0 5.2 5.2l1-1.7 3 1V16a2 2 0 0 1-2.2 2A14.5 14.5 0 0 1 5 7.7 2 2 0 0 1 7 5.5" />
+    </svg>
   );
 }

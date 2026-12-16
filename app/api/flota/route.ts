@@ -9,6 +9,7 @@ export async function GET() {
     model: vehicle.model,
     name: vehicle.name,
     category: vehicle.category,
+    categorySlug: vehicle.categorySlug,
     passengers: vehicle.passengers,
     bigLuggage: vehicle.bigLuggage,
     transmission: vehicle.transmission,
