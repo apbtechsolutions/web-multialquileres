@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -16,7 +17,32 @@ export const metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default async function VehiclesPage() {
+export default function VehiclesPage() {
+  const crumbs = [
+    { name: "Inicio", path: "/es/" },
+    { name: "Vehículos", path: "/es/vehiculos/" },
+  ];
+
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
+      <Suspense
+        fallback={
+          <PageIntro
+            crumbs={crumbs}
+            eyebrow="Flota"
+            title="Autos publicados para alquilar en Panamá"
+            intro="Cargando el catálogo publicado…"
+          />
+        }
+      >
+        <VehiclesContent />
+      </Suspense>
+    </>
+  );
+}
+
+async function VehiclesContent() {
   const fleet = await loadPublishedFleet();
   const vehicles = allVehicles(fleet);
   const prices = vehicles.map((item) => item.fromPrice).filter((price): price is number => price != null);
@@ -27,7 +53,6 @@ export default async function VehiclesPage() {
 
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <PageIntro
         crumbs={crumbs}
         eyebrow="Flota"

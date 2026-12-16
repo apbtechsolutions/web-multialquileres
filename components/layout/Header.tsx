@@ -169,10 +169,26 @@ function FleetLinks({ links, onNavigate }: { links: FleetLink[]; onNavigate?: ()
   );
 }
 
+const FLEET_LINKS_KEY = "ma-flota-menu";
+
+function readFleetLinks(): FleetLink[] {
+  try {
+    const raw = sessionStorage.getItem(FLEET_LINKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as { at?: number; links?: FleetLink[] };
+    if (!parsed.links || !parsed.at || Date.now() - parsed.at > 15 * 60_000) return [];
+    return parsed.links;
+  } catch {
+    return [];
+  }
+}
+
 function useFleetLinks() {
   const [links, setLinks] = useState<FleetLink[]>([]);
 
   useEffect(() => {
+    const cached = readFleetLinks();
+    if (cached.length) setLinks(cached);
     const controller = new AbortController();
     void fetch("/api/flota/", { signal: controller.signal })
       .then(async (response) => {
@@ -180,19 +196,23 @@ function useFleetLinks() {
           vehicles?: Array<{ name?: string; category?: string; categorySlug?: string; slug?: string }>;
         } | null;
         if (!response.ok || !payload?.vehicles) return;
-        setLinks(
-          payload.vehicles.flatMap((vehicle) => {
-            if (!vehicle.slug || !vehicle.categorySlug || !vehicle.name) return [];
-            return [
-              {
-                name: vehicle.name,
-                category: vehicle.category || "Flota",
-                categorySlug: vehicle.categorySlug,
-                href: `/es/vehiculos/${vehicle.categorySlug}/${vehicle.slug}/`,
-              },
-            ];
-          }),
-        );
+        const next = payload.vehicles.flatMap((vehicle) => {
+          if (!vehicle.slug || !vehicle.categorySlug || !vehicle.name) return [];
+          return [
+            {
+              name: vehicle.name,
+              category: vehicle.category || "Flota",
+              categorySlug: vehicle.categorySlug,
+              href: `/es/vehiculos/${vehicle.categorySlug}/${vehicle.slug}/`,
+            },
+          ];
+        });
+        setLinks(next);
+        try {
+          sessionStorage.setItem(FLEET_LINKS_KEY, JSON.stringify({ at: Date.now(), links: next }));
+        } catch {
+          /* el navegador puede bloquear el almacenamiento */
+        }
       })
       .catch(() => undefined);
     return () => controller.abort();

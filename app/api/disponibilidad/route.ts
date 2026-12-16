@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { bookingPayloadFromWeb } from "@/lib/hub360/booking";
-import { channelPath, hub360Fetch } from "@/lib/hub360/client";
+import { catalogAvailability, vehicleAvailability } from "@/lib/hub360/availability";
+import { bookingPayloadFromWeb, type WebTrip } from "@/lib/hub360/booking";
 import { hub360Config } from "@/lib/hub360/config";
 
 /**
- * Disponibilidad + precio oficial vía APBHUB360.
- * Body: { trip, vehiculo?: { slug, id } }
+ * Disponibilidad vía APBHUB360.
+ * Un auto: { trip, vehiculo?: { slug, id } } → también devuelve la tarifa.
+ * Varios: { trip, slugs: string[] } → solo disponible / no disponible, en una respuesta.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -17,41 +18,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, code: "not_configured" }, { status: 503 });
   }
 
-  const trip = (body as { trip?: Record<string, string> }).trip || {};
-  const vehiculo = (body as { vehiculo?: { slug?: string; id?: number | string } }).vehiculo;
-  const mapped = bookingPayloadFromWeb({ trip, vehiculo });
-
+  const trip = ((body as { trip?: WebTrip }).trip || {}) as WebTrip;
+  const mapped = bookingPayloadFromWeb({ trip });
   if (!mapped.start_datetime || !mapped.end_datetime) {
     return NextResponse.json(
       { ok: false, code: "missing_dates", detail: "Faltan fechas de entrega o devolución." },
       { status: 400 },
     );
   }
-  if (!mapped.slug && mapped.legacy_catalog_id == null) {
+
+  const slugs = readSlugs(body);
+  if (slugs) {
+    if (!slugs.length) {
+      return NextResponse.json({ ok: false, code: "missing_vehicle", detail: "Falta el vehículo." }, { status: 400 });
+    }
+    const rows = await catalogAvailability(trip, slugs);
+    return NextResponse.json(
+      { ok: true, results: rows },
+      { headers: { "Cache-Control": "private, max-age=30" } },
+    );
+  }
+
+  const vehiculo = (body as { vehiculo?: { slug?: string; id?: number | string } }).vehiculo;
+  const single = bookingPayloadFromWeb({ trip, vehiculo });
+  if (!single.slug && single.legacy_catalog_id == null) {
     return NextResponse.json(
       { ok: false, code: "missing_vehicle", detail: "Falta el vehículo." },
       { status: 400 },
     );
   }
 
-  const result = await hub360Fetch<{
-    available: boolean;
-    vehicle_id: string;
-    pricing: Record<string, unknown> | null;
-    correlation_id?: string;
-  }>(channelPath("/availability/search/"), {
-    method: "POST",
-    body: {
-      pickup_branch_code: mapped.pickup_branch_code,
-      return_branch_code: mapped.return_branch_code,
-      start_datetime: mapped.start_datetime,
-      end_datetime: mapped.end_datetime,
-      slug: mapped.slug,
-      legacy_catalog_id: mapped.legacy_catalog_id,
-      extra_codes: [],
-    },
-  });
-
+  const result = await vehicleAvailability(trip, single.slug || "", vehiculo?.id);
   if (!result.ok) {
     return NextResponse.json(
       {
@@ -66,9 +63,24 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    available: result.data.available,
-    vehicle_id: result.data.vehicle_id,
-    pricing: result.data.pricing,
-    correlation_id: result.correlationId,
+    available: result.payload.available,
+    vehicle_id: result.payload.vehicle_id,
+    pricing: result.payload.pricing,
+    correlation_id: result.payload.correlation_id,
   });
+}
+
+function readSlugs(body: object) {
+  const record = body as { slugs?: unknown; vehiculos?: unknown; vehiculo?: unknown };
+  if (!Array.isArray(record.slugs) && !Array.isArray(record.vehiculos)) return null;
+  if (record.vehiculo && !Array.isArray(record.slugs) && !Array.isArray(record.vehiculos)) return null;
+  const source = Array.isArray(record.slugs) ? record.slugs : record.vehiculos;
+  if (!Array.isArray(source)) return null;
+  return source
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (item && typeof item === "object" && "slug" in item) return String((item as { slug?: string }).slug || "");
+      return "";
+    })
+    .filter(Boolean);
 }

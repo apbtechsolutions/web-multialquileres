@@ -31,6 +31,7 @@ export async function hub360Fetch<T>(
     correlationId?: string;
     cache?: RequestCache;
     revalidate?: number;
+    timeoutMs?: number;
     headers?: Record<string, string>;
   } = {},
 ): Promise<Hub360Result<T>> {
@@ -72,6 +73,7 @@ export async function hub360Fetch<T>(
       method,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: options.timeoutMs ? AbortSignal.timeout(options.timeoutMs) : undefined,
     };
     if (typeof options.revalidate === "number") {
       init.next = { revalidate: options.revalidate };

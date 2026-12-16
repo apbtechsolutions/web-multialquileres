@@ -82,7 +82,7 @@ export function CheckoutForm({ trip, vehicle }: { trip: TripQuery; vehicle: Vehi
           setPricingStatus("offline");
         }
       }
-    }, 350);
+    }, 0);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);

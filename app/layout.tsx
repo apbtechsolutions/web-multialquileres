@@ -31,6 +31,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es-PA" className={roboto.variable}>
+      <head>
+        <link rel="preconnect" href="https://rently.blob.core.windows.net" crossOrigin="anonymous" />
+      </head>
       <body className="font-sans antialiased">
         <a className="skip-link" href="#contenido">
           Saltar al contenido

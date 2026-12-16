@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { SearchResults } from "@/components/booking/SearchResults";
 import { SearchWidget } from "@/components/home/SearchWidget";
 import { PageIntro } from "@/components/layout/PageIntro";
@@ -6,7 +7,7 @@ import { allVehicles } from "@/lib/fleet";
 import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
-import { readTrip } from "@/lib/trip";
+import { readTrip, type TripQuery } from "@/lib/trip";
 
 export const metadata = pageMetadata({
   title: "Autos disponibles para reservar | Multialquileres",
@@ -35,11 +36,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         title="Elige el auto para estas fechas"
         intro="Indica el lugar de entrega, el lugar de devolución y las fechas. Con esos datos eliges el auto de la reserva."
       />
-      {ready ? <SearchResults trip={trip} vehicles={allVehicles(await loadPublishedFleet())} /> : (
+      {ready ? (
+        <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-10 text-sm text-muted">Cargando autos para estas fechas…</p>}>
+          <ReadyResults trip={trip} />
+        </Suspense>
+      ) : (
         <div className="mx-auto max-w-xl px-4 py-10">
           <SearchWidget defaults={trip} />
         </div>
       )}
     </>
   );
+}
+
+async function ReadyResults({ trip }: { trip: TripQuery }) {
+  return <SearchResults trip={trip} vehicles={allVehicles(await loadPublishedFleet())} />;
 }

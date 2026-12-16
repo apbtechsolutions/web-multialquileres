@@ -29,6 +29,8 @@ export function VehicleCard({
               width={800}
               height={600}
               loading="lazy"
+              decoding="async"
+              fetchPriority="low"
               className="h-full w-full object-contain"
             />
           ) : (

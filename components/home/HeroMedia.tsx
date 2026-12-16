@@ -18,6 +18,6 @@ export function HeroMedia({ media }: { media: HeroMediaType }) {
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={media.src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+    <img src={media.src} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
   );
 }

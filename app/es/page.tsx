@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { HeroMedia } from "@/components/home/HeroMedia";
 import { SearchWidget } from "@/components/home/SearchWidget";
@@ -21,12 +22,7 @@ export const metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default async function SpanishHomePage() {
-  const fleet = await loadPublishedFleet();
-  const vehicles = allVehicles(fleet);
-  const featured = [...vehicles]
-    .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
-    .slice(0, 6);
+export default function SpanishHomePage() {
   const media = heroMedia();
 
   return (
@@ -47,48 +43,9 @@ export default async function SpanishHomePage() {
         </div>
       </section>
 
-      {featured.length ? <section className="mx-auto max-w-6xl px-4 py-14">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
-            <p className="mt-2 max-w-2xl text-muted">
-              Modelos publicados para alquilar. El resto está en el catálogo, agrupado por categoría.
-            </p>
-          </div>
-          <Link href="/es/vehiculos/" className="hidden font-semibold text-brand hover:underline sm:inline">
-            Ver todos los vehículos
-          </Link>
-        </div>
-        {featured.length ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((vehicle) => (
-              <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
-            ))}
-          </div>
-        ) : null}
-      </section> : null}
-
-      {fleet.length ? <section className="bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-14">
-          <h2 className="text-3xl font-semibold text-brand-dark">Categorías publicadas</h2>
-          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {fleet.map((category) => (
-              <article key={category.slug} className="rounded-2xl border border-line bg-white p-5">
-                <h3 className="text-xl font-semibold text-brand-dark">
-                  <Link href={`/es/vehiculos/${category.slug}/`} className="hover:underline">
-                    {category.name}
-                  </Link>
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-muted">{category.summary}</p>
-                <p className="mt-3 text-sm font-medium">
-                  {category.count} {category.count === 1 ? "modelo" : "modelos"}
-                  {category.minPrice != null ? ` · desde ${formatUsd(category.minPrice)} por día` : ""}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section> : null}
+      <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-14 text-sm text-muted">Cargando la flota…</p>}>
+        <HomeCatalog />
+      </Suspense>
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-semibold text-brand-dark">Cómo se alquila</h2>
@@ -160,6 +117,64 @@ export default async function SpanishHomePage() {
           </Link>
         </div>
       </section>
+    </>
+  );
+}
+
+async function HomeCatalog() {
+  const fleet = await loadPublishedFleet();
+  const vehicles = allVehicles(fleet);
+  const featured = [...vehicles]
+    .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
+    .slice(0, 6);
+  if (!featured.length && !fleet.length) return null;
+
+  return (
+    <>
+      {featured.length ? (
+        <section className="mx-auto max-w-6xl px-4 py-14">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
+              <p className="mt-2 max-w-2xl text-muted">
+                Modelos publicados para alquilar. El resto está en el catálogo, agrupado por categoría.
+              </p>
+            </div>
+            <Link href="/es/vehiculos/" className="hidden font-semibold text-brand hover:underline sm:inline">
+              Ver todos los vehículos
+            </Link>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((vehicle) => (
+              <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {fleet.length ? (
+        <section className="bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-14">
+            <h2 className="text-3xl font-semibold text-brand-dark">Categorías publicadas</h2>
+            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {fleet.map((category) => (
+                <article key={category.slug} className="rounded-2xl border border-line bg-white p-5">
+                  <h3 className="text-xl font-semibold text-brand-dark">
+                    <Link href={`/es/vehiculos/${category.slug}/`} className="hover:underline">
+                      {category.name}
+                    </Link>
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{category.summary}</p>
+                  <p className="mt-3 text-sm font-medium">
+                    {category.count} {category.count === 1 ? "modelo" : "modelos"}
+                    {category.minPrice != null ? ` · desde ${formatUsd(category.minPrice)} por día` : ""}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

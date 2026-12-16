@@ -8,18 +8,21 @@ import type { Vehicle } from "@/types/content";
 
 type AvailState = "unknown" | "checking" | "available" | "unavailable" | "offline";
 
-async function mapPool<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  async function run() {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await worker(items[index]);
-    }
+function searchCacheKey(trip: TripQuery) {
+  return `ma-busqueda:${trip.entrega}|${trip.devolucion}|${trip.desde}|${trip.horaDesde}|${trip.hasta}|${trip.horaHasta}`;
+}
+
+function readSearchCache(trip: TripQuery): Record<string, AvailState> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(searchCacheKey(trip));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; map?: Record<string, AvailState> };
+    if (!parsed.map || !parsed.at || Date.now() - parsed.at > 3 * 60_000) return null;
+    return parsed.map;
+  } catch {
+    return null;
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => run()));
-  return results;
 }
 
 export function SearchResults({ trip, vehicles }: { trip: TripQuery; vehicles: Vehicle[] }) {
@@ -37,60 +40,69 @@ export function SearchResults({ trip, vehicles }: { trip: TripQuery; vehicles: V
 
   const canCheckHub = Boolean(trip.entrega && trip.desde && trip.hasta);
 
+  const slugKey = vehicles.map((vehicle) => vehicle.slug).join(",");
+
   useEffect(() => {
     if (!canCheckHub) {
       setAvailability({});
       setHubStatus("idle");
       return;
     }
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
+    const cached = readSearchCache(trip);
+    if (cached) {
+      setAvailability(cached);
+      setHubStatus("ready");
+    } else {
       setHubStatus("checking");
       setAvailability((current) => {
         const next: Record<string, AvailState> = {};
         for (const vehicle of vehicles) next[vehicle.slug] = "checking";
         return { ...current, ...next };
       });
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    void (async () => {
       try {
-        const outcomes = await mapPool(vehicles, 4, async (vehicle) => {
-          try {
-            const response = await fetch("/api/disponibilidad/", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                trip,
-                vehiculo: { slug: vehicle.slug, id: vehicle.id, name: vehicle.name },
-              }),
-            });
-            const data = await response.json().catch(() => null);
-            if (response.status === 503) return { slug: vehicle.slug, state: "offline" as const };
-            if (!response.ok || !data?.ok) return { slug: vehicle.slug, state: "unavailable" as const };
-            return {
-              slug: vehicle.slug,
-              state: (data.available ? "available" : "unavailable") as AvailState,
-            };
-          } catch {
-            return { slug: vehicle.slug, state: "offline" as const };
-          }
+        const response = await fetch("/api/disponibilidad/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ trip, slugs: vehicles.map((vehicle) => vehicle.slug) }),
         });
+        const data = (await response.json().catch(() => null)) as {
+          ok?: boolean;
+          results?: Array<{ slug?: string; state?: AvailState }>;
+        } | null;
         if (cancelled) return;
+        if (response.status === 503 || !response.ok || !data?.ok || !data.results) {
+          setHubStatus((current) => (current === "ready" ? current : "offline"));
+          return;
+        }
         const map: Record<string, AvailState> = {};
         let anyOffline = false;
-        for (const item of outcomes) {
-          map[item.slug] = item.state;
-          if (item.state === "offline") anyOffline = true;
+        for (const item of data.results) {
+          if (!item.slug) continue;
+          const state = item.state || "offline";
+          map[item.slug] = state;
+          if (state === "offline") anyOffline = true;
         }
         setAvailability(map);
         setHubStatus(anyOffline ? "offline" : "ready");
+        try {
+          sessionStorage.setItem(searchCacheKey(trip), JSON.stringify({ at: Date.now(), map }));
+        } catch {
+          /* el navegador puede bloquear el almacenamiento */
+        }
       } catch {
-        if (!cancelled) setHubStatus("offline");
+        if (!cancelled) setHubStatus((current) => (current === "ready" ? current : "offline"));
       }
-    }, 400);
+    })();
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [canCheckHub, trip, vehicles]);
+  }, [canCheckHub, trip, vehicles, slugKey]);
 
   const visible = useMemo(() => {
     const minPassengers = Number(passengers);

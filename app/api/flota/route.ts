@@ -16,5 +16,8 @@ export async function GET() {
     airConditioner: vehicle.airConditioner,
     image: vehicle.image,
   }));
-  return NextResponse.json({ vehicles });
+  return NextResponse.json(
+    { vehicles },
+    { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=600" } },
+  );
 }

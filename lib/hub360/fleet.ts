@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { after } from "next/server";
 import { hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
 import type { FleetCategory, Vehicle } from "@/types/content";
@@ -140,12 +142,61 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
     .sort((left, right) => left.name.localeCompare(right.name, "es"));
 }
 
-/** Flota pública de APBHUB360. Se lee en cada petición para usar la clave del servidor. */
-export async function loadPublishedFleet(): Promise<FleetCategory[]> {
-  if (!hub360Config().configured) return [];
-  const result = await hub360Fetch<{ results?: HubVehicle[] }>(channelPath("/vehicles/"), {
-    cache: "no-store",
-  });
-  if (!result.ok) return [];
-  return catalogFromHub(result.data.results || []);
+const FRESH_MS = 60_000;
+const STALE_MS = 15 * 60_000;
+
+type FleetMemory = { at: number; data: FleetCategory[] };
+
+const fleetGlobal = globalThis as typeof globalThis & {
+  __maFleet?: { memory: FleetMemory | null; inflight: Promise<FleetCategory[]> | null };
+};
+
+function fleetSlot() {
+  if (!fleetGlobal.__maFleet) fleetGlobal.__maFleet = { memory: null, inflight: null };
+  return fleetGlobal.__maFleet;
 }
+
+async function pullFleet(): Promise<FleetCategory[]> {
+  const slot = fleetSlot();
+  if (!hub360Config().configured) return slot.memory?.data ?? [];
+  const result = await hub360Fetch<{ results?: HubVehicle[] }>(channelPath("/vehicles/"), {
+    revalidate: 60,
+    timeoutMs: 7000,
+  });
+  if (!result.ok) {
+    if (slot.memory) {
+      slot.memory = { data: slot.memory.data, at: Date.now() - (FRESH_MS - 20_000) };
+      return slot.memory.data;
+    }
+    return [];
+  }
+  const data = catalogFromHub(result.data.results || []);
+  slot.memory = { at: Date.now(), data };
+  return data;
+}
+
+function refreshFleet() {
+  const slot = fleetSlot();
+  if (!slot.inflight) {
+    slot.inflight = pullFleet().finally(() => {
+      fleetSlot().inflight = null;
+    });
+  }
+  return slot.inflight;
+}
+
+async function readPublishedFleet(): Promise<FleetCategory[]> {
+  const slot = fleetSlot();
+  const now = Date.now();
+  if (slot.memory && now - slot.memory.at < FRESH_MS) return slot.memory.data;
+  if (slot.memory && now - slot.memory.at < STALE_MS) {
+    after(() => {
+      void refreshFleet();
+    });
+    return slot.memory.data;
+  }
+  return refreshFleet();
+}
+
+/** Catálogo público. La clave se queda en el servidor; la respuesta se reutiliza un minuto. */
+export const loadPublishedFleet = cache(readPublishedFleet);
