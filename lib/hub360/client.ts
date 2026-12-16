@@ -31,6 +31,7 @@ export async function hub360Fetch<T>(
     correlationId?: string;
     cache?: RequestCache;
     revalidate?: number;
+    headers?: Record<string, string>;
   } = {},
 ): Promise<Hub360Result<T>> {
   const cfg = hub360Config();
@@ -60,6 +61,9 @@ export async function hub360Fetch<T>(
   }
   if (options.idempotencyKey) {
     headers["Idempotency-Key"] = options.idempotencyKey;
+  }
+  if (options.headers) {
+    Object.assign(headers, options.headers);
   }
 
   let response: Response;

@@ -1,0 +1,32 @@
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+
+export const SESSION_COOKIE = "ma_sesion";
+export const ACCOUNT_FLAG_COOKIE = "ma_cuenta";
+const MAX_AGE = 60 * 60 * 24 * 14;
+
+export async function readSessionToken() {
+  return (await cookies()).get(SESSION_COOKIE)?.value || "";
+}
+
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  };
+}
+
+export function withSession(response: NextResponse, token: string) {
+  response.cookies.set(SESSION_COOKIE, token, cookieOptions(MAX_AGE));
+  response.cookies.set(ACCOUNT_FLAG_COOKIE, "1", { ...cookieOptions(MAX_AGE), httpOnly: false });
+  return response;
+}
+
+export function withoutSession(response: NextResponse) {
+  response.cookies.set(SESSION_COOKIE, "", cookieOptions(0));
+  response.cookies.set(ACCOUNT_FLAG_COOKIE, "", { ...cookieOptions(0), httpOnly: false });
+  return response;
+}

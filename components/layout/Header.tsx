@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { mainNav } from "@/data/navigation";
 import { site } from "@/lib/site";
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [accountLabel, setAccountLabel] = useState("Iniciar sesión");
+
+  useEffect(() => {
+    if (document.cookie.split("; ").some((item) => item.startsWith("ma_cuenta=1"))) {
+      setAccountLabel("Mi cuenta");
+    }
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
@@ -25,7 +32,7 @@ export function Header() {
             href="/es/iniciar-sesion/"
             className="text-sm font-semibold text-brand-dark hover:text-brand"
           >
-            Iniciar sesión
+            {accountLabel}
           </Link>
           <Link
             href="/es/cotizar/"
@@ -56,7 +63,7 @@ export function Header() {
             ))}
             <li>
               <Link href="/es/iniciar-sesion/" className="block rounded-md px-2 py-2 hover:bg-surface" onClick={() => setOpen(false)}>
-                Iniciar sesión
+                {accountLabel}
               </Link>
             </li>
             <li>

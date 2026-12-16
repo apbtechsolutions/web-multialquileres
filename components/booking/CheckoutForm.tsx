@@ -134,7 +134,6 @@ export function CheckoutForm({ trip, vehicle }: { trip: TripQuery; vehicle: Vehi
           licencia: String(data.get("licencia") || ""),
           licenciaEmision: String(data.get("licenciaEmision") || ""),
           licenciaVencimiento: String(data.get("licenciaVencimiento") || ""),
-          registrarme: data.get("registrarme") === "on",
         },
       }),
     });
@@ -196,10 +195,13 @@ export function CheckoutForm({ trip, vehicle }: { trip: TripQuery; vehicle: Vehi
           <Field label="Emisión de la licencia" name="licenciaEmision" type="date" />
           <Field label="Vencimiento de la licencia" name="licenciaVencimiento" type="date" />
         </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="registrarme" className="mt-1" />
-          Registrarme para consultar mis reservas.
-        </label>
+        <p className="text-sm">
+          Para ver esta reserva después,{" "}
+          <Link href="/es/iniciar-sesion/?registro=1" className="font-semibold text-brand hover:underline">
+            crea una cuenta con este mismo correo
+          </Link>
+          . Hace falta ser mayor de 18 años.
+        </p>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="terminos" required className="mt-1" />
           <span>
@@ -220,9 +222,14 @@ export function CheckoutForm({ trip, vehicle }: { trip: TripQuery; vehicle: Vehi
           </p>
         ) : null}
         {status === "sent" ? (
-          <p role="status" className="rounded-xl bg-surface p-3 text-sm">
-            {confirmation || "Recibimos tu reserva. Te confirmaremos el número por correo o por WhatsApp."}
-          </p>
+          <div role="status" className="rounded-xl bg-surface p-3 text-sm">
+            <p>{confirmation || "Recibimos tu reserva. Te confirmaremos el número por correo o por WhatsApp."}</p>
+            <p className="mt-2">
+              <Link href="/es/iniciar-sesion/?registro=1" className="font-semibold text-brand hover:underline">
+                Crea tu cuenta con este correo para ver la reserva y su estado.
+              </Link>
+            </p>
+          </div>
         ) : null}
         {status === "blocked" ? (
           <p role="status" className="rounded-xl bg-surface p-3 text-sm">
