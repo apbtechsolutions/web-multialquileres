@@ -1,6 +1,12 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { whatsappHref } from "@/lib/site";
 
 export function WhatsAppButton() {
+  const path = usePathname();
+  if (path?.includes("/cotizar")) return null;
+
   return (
     <a
       href={whatsappHref()}

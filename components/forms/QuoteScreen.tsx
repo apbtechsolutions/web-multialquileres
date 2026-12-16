@@ -29,6 +29,9 @@ type QuoteDefaults = {
 const consentDetail =
   "Acepto que Grupo Cáceres procese mi información de contacto con el fin de contactar conmigo con fines comerciales para presentar ofertas publicitarias. Grupo Cáceres guardará mis datos personales durante el tiempo necesario, que será inferior a 2 años de inactividad. Puedo ejercer mis derechos de titular de los datos en cualquier momento, tales como solicitar el acceso y la eliminación de la información.";
 
+const controlClass =
+  "box-border w-full min-w-0 max-w-full rounded-xl border border-line bg-white px-3 py-2 text-sm";
+
 const dials = [
   { code: "PA", dial: "+507" },
   { code: "US", dial: "+1" },
@@ -206,16 +209,18 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
   }
 
   return (
-    <form onSubmit={onSubmit} className="bg-[#f6f5f1] text-ink">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)] lg:items-start">
-        <div>
+    <form onSubmit={onSubmit} className="overflow-x-clip bg-[#f6f5f1] pb-24 text-ink">
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <header className="max-w-xl">
           <p className="text-xs font-semibold tracking-[0.16em] text-[#6d4dff] uppercase">Un paso más y estás en camino</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#1d2433]">Tu próximo viaje empieza aquí.</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1d2433] sm:text-4xl">Tu próximo viaje empieza aquí.</h1>
           <p className="mt-2 text-sm text-muted">
             {vehiculo ? "Tu carro ya está elegido. Solo faltan tus datos y revisar los detalles." : "Indica tus datos y revisa el viaje."}
           </p>
-
-          <section className="mt-6 rounded-3xl border border-[#e7e4dc] bg-white p-5 shadow-sm">
+        </header>
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(240px,22rem)] lg:gap-6">
+        <div className="min-w-0">
+          <section className="rounded-3xl border border-[#e7e4dc] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f3eeff] text-[#6d4dff]" aria-hidden>
@@ -228,14 +233,14 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
               </div>
               <span className="text-sm font-semibold text-[#c5c1d4]">01</span>
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
               <TextField label="Nombre" name="nombre" placeholder="Tu nombre" autoComplete="given-name" required />
               <TextField label="Apellido" name="apellido" placeholder="Tu apellido" autoComplete="family-name" required />
               <TextField label="Correo electrónico" name="email" type="email" placeholder="nombre@correo.com" autoComplete="email" required icon={<MailIcon />} />
-              <div className="grid grid-cols-[7.5rem_1fr] gap-2">
-                <label className="grid gap-1 text-sm font-medium">
+              <div className="grid min-w-0 grid-cols-1 gap-2 min-[420px]:grid-cols-[5.5rem_minmax(0,1fr)]">
+                <label className="grid min-w-0 gap-1 text-sm font-medium">
                   País
-                  <select value={dial} onChange={(event) => setDial(event.target.value)} className="rounded-xl border border-line bg-white px-2 py-3" aria-label="Código de país">
+                  <select value={dial} onChange={(event) => setDial(event.target.value)} className={controlClass} aria-label="Código de país">
                     {dials.map((item) => (
                       <option key={item.code} value={item.code}>
                         {item.code} {item.dial}
@@ -248,7 +253,7 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
             </div>
           </section>
 
-          <section className="mt-4 rounded-3xl border border-[#e7e4dc] bg-white p-5 shadow-sm">
+          <section className="mt-4 min-w-0 overflow-hidden rounded-3xl border border-[#e7e4dc] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[#f3eeff] text-[#6d4dff]" aria-hidden>
@@ -271,10 +276,10 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
               <p className="mt-4 rounded-xl bg-[#e8f7ee] px-3 py-3 text-sm text-[#146c43]">Hemos conservado los detalles de tu selección.</p>
             ) : null}
             {editing ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-1 text-sm font-medium sm:col-span-2">
+              <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+                <label className="grid min-w-0 gap-1 text-sm font-medium sm:col-span-2">
                   Vehículo
-                  <select value={vehiculo} onChange={(event) => setVehiculo(event.target.value)} className="rounded-xl border border-line px-3 py-3">
+                  <select value={vehiculo} onChange={(event) => setVehiculo(event.target.value)} className={controlClass}>
                     <option value="">Elige un modelo</option>
                     {vehicles.map((item) => (
                       <option key={item.slug} value={item.slug}>
@@ -338,10 +343,13 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
               Abrir WhatsApp con tu resumen
             </a>
           ) : null}
-          <p className="mt-6 text-center text-sm text-muted">Menos trámites. Más camino. · Multialquileres Panamá</p>
+          <p className="mt-6 text-center text-sm text-muted">
+            Menos trámites. Más camino. · Multialquileres Panamá
+            <span className="mt-1 block">Una experiencia libre de complicaciones</span>
+          </p>
         </div>
 
-        <aside className="grid gap-4 lg:sticky lg:top-6">
+        <aside className="flex min-w-0 flex-col gap-4">
           <section className="rounded-3xl border border-[#e7e4dc] bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between text-xs font-semibold tracking-wide text-muted uppercase">
               <span>Tu vehículo seleccionado</span>
@@ -370,13 +378,13 @@ export function QuoteScreen({ vehicleSlug = "", defaults = {} }: { vehicleSlug?:
               </p>
             ) : null}
           </section>
-          <section className="rounded-3xl bg-[#f3eeff] p-5">
+          <section className="mt-auto rounded-3xl bg-[#f3eeff] p-5">
             <h2 className="text-lg font-semibold">¿Qué sigue?</h2>
             <p className="mt-2 text-sm leading-6">Envía tu solicitud para consultar la disponibilidad y la tarifa de tu viaje.</p>
             <p className="mt-4 text-sm text-muted">La atención que necesitas, sin complicaciones.</p>
           </section>
-          {!keptTrip ? <p className="text-right text-xs text-muted">Fechas y lugares de ejemplo.</p> : null}
         </aside>
+        </div>
       </div>
     </form>
   );
@@ -386,7 +394,7 @@ function TripPoint({ kind, place, day, time, badge }: { kind: string; place: str
   return (
     <div>
       <p className="text-xs font-semibold tracking-wide text-muted uppercase">{kind}</p>
-      <p className="mt-1 font-semibold">{place}</p>
+      <p className="mt-1 font-semibold break-words">{place}</p>
       <p className="mt-1 text-sm text-muted">{day} · {time}</p>
       {badge ? <span className="mt-2 inline-flex rounded-full bg-[#f3eeff] px-2 py-0.5 text-xs font-semibold text-[#6d4dff]">{badge}</span> : null}
     </div>
@@ -395,9 +403,9 @@ function TripPoint({ kind, place, day, time, badge }: { kind: string; place: str
 
 function PlaceField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="grid gap-1 text-sm font-medium">
+    <label className="grid min-w-0 gap-1 text-sm font-medium">
       {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="rounded-xl border border-line px-3 py-3">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={controlClass}>
         {branches.map((branch) => (
           <option key={branch.slug} value={branch.slug}>
             {branch.name}
@@ -430,9 +438,9 @@ function TextField({
   onChange?: (value: string) => void;
 }) {
   return (
-    <label className="grid gap-1 text-sm font-medium">
+    <label className="grid min-w-0 gap-1 text-sm font-medium">
       {label}
-      <span className="flex items-center gap-2 rounded-xl border border-line bg-white px-3">
+      <span className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-white px-3">
         {icon}
         <input
           name={name}
@@ -441,9 +449,8 @@ function TextField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           value={onChange ? value : undefined}
-          defaultValue={onChange ? undefined : undefined}
           onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-          className="w-full bg-transparent py-3 outline-none"
+          className="min-w-0 w-full max-w-full bg-transparent py-2 text-sm outline-none"
         />
       </span>
     </label>
