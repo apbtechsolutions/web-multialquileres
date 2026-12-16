@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { AccountAccess } from "@/components/account/AccountAccess";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SESSION_COOKIE } from "@/lib/account/session";
@@ -28,16 +29,18 @@ export default async function LoginPage({
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
-      <PageIntro
-        crumbs={crumbs}
-        eyebrow="Cuenta"
-        title={signedIn ? "Tus reservas" : "Iniciar sesión"}
-        intro={
-          signedIn
-            ? "Aquí ves las reservas de tu cuenta, si están activas y qué cambió en su gestión."
-            : "Entra con tu cuenta o regístrate. Solo pueden crear cuenta las personas de 18 años o más, y las reservas hechas con el mismo correo aparecen al iniciar sesión."
-        }
-      />
+      {signedIn ? (
+        <PageIntro
+          crumbs={crumbs}
+          eyebrow="Cuenta"
+          title="Tus reservas"
+          intro="Aquí ves las reservas de tu cuenta, si están activas y qué cambió en su gestión."
+        />
+      ) : (
+        <div className="mx-auto max-w-xl px-4 pt-8">
+          <Breadcrumbs items={crumbs} />
+        </div>
+      )}
       <AccountAccess signedIn={signedIn} startOnRegister={startOnRegister} />
     </>
   );

@@ -1,13 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { registrationAgeError } from "@/lib/account/age";
 import type { AccountProfile, AccountReservation } from "@/lib/account/types";
+import { site, whatsappHref } from "@/lib/site";
 
 type Tab = "entrar" | "registro";
 
-const fieldClass = "rounded-lg border border-line px-3 py-2";
+const REMEMBER_EMAIL_KEY = "multialquileres.remember_email";
+
+const COUNTRY_CODES = [
+  { iso: "PA", code: "+507" },
+  { iso: "CO", code: "+57" },
+  { iso: "US", code: "+1" },
+  { iso: "CR", code: "+506" },
+  { iso: "MX", code: "+52" },
+  { iso: "VE", code: "+58" },
+  { iso: "ES", code: "+34" },
+];
+
+const inputClass =
+  "h-12 w-full rounded-xl border border-line bg-white text-sm text-ink transition placeholder:text-[#98a2b3] focus:border-brand";
+
+const LOGIN_INTRO =
+  "Entra con tu cuenta o regístrate. Solo pueden crear cuenta las personas de 18 años o más, y las reservas hechas con el mismo correo aparecen al iniciar sesión.";
+const REGISTER_INTRO =
+  "La cuenta es para clientes que se registran en este sitio. Si ya reservaste, usa el mismo correo del conductor.";
 
 function digits(value: string) {
   return value.replace(/\D/g, "");
@@ -30,6 +49,37 @@ function formatWhen(value: string) {
   }).format(date);
 }
 
+function maskBirthDate(raw: string) {
+  const nums = raw.replace(/\D/g, "").slice(0, 8);
+  if (nums.length <= 2) return nums;
+  if (nums.length <= 4) return `${nums.slice(0, 2)}/${nums.slice(2)}`;
+  return `${nums.slice(0, 2)}/${nums.slice(2, 4)}/${nums.slice(4)}`;
+}
+
+function isoFromBirthText(value: string) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+function birthTextFromIso(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return "";
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function composePhone(code: string, local: string) {
+  const trimmed = local.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("+")) return trimmed;
+  return `${code} ${digits(trimmed)}`;
+}
+
 function isoDate(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -44,6 +94,9 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [email, setEmail] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
   const limits = useMemo(() => {
     const today = new Date();
     return {
@@ -54,6 +107,11 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
 
   useEffect(() => {
     if (window.location.hash === "#registro") setTab("registro");
+    const stored = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
+    if (stored) {
+      setEmail(stored);
+      setRemember(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -98,6 +156,7 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
       body: JSON.stringify({
         email: String(data.get("email") || ""),
         password: String(data.get("password") || ""),
+        remember,
       }),
     });
     const payload = await response.json().catch(() => null);
@@ -106,16 +165,19 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
       setError(payload?.detail || "No pudimos iniciar sesión.");
       return;
     }
+    if (remember) window.localStorage.setItem(REMEMBER_EMAIL_KEY, String(data.get("email") || "").trim().toLowerCase());
+    else window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
     window.location.assign("/es/iniciar-sesion/");
   }
 
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const birth = String(data.get("birth_date") || "");
-    const ageError = registrationAgeError(birth);
-    const phone = phoneError(String(data.get("phone") || ""), "El teléfono");
-    const mobile = phoneError(String(data.get("mobile") || ""), "El celular");
+    const birthText = String(data.get("birth_text") || "");
+    const birth = String(data.get("birth_date") || "") || isoFromBirthText(birthText);
+    const ageError = birthText.trim() && !birth ? "La fecha de nacimiento no es válida. Usa dd/mm/aaaa." : registrationAgeError(birth);
+    const phone = phoneError(composePhone(String(data.get("phone_code") || "+507"), String(data.get("phone") || "")), "El teléfono");
+    const mobile = phoneError(composePhone(String(data.get("mobile_code") || "+507"), String(data.get("mobile") || "")), "El celular");
     const password = String(data.get("password") || "");
     const confirm = String(data.get("password_confirm") || "");
     if (!String(data.get("first_name") || "").trim() || !String(data.get("last_name") || "").trim()) {
@@ -148,8 +210,8 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
         last_name: String(data.get("last_name") || ""),
         birth_date: birth,
         email: String(data.get("email") || ""),
-        phone: String(data.get("phone") || ""),
-        mobile: String(data.get("mobile") || ""),
+        phone: composePhone(String(data.get("phone_code") || "+507"), String(data.get("phone") || "")),
+        mobile: composePhone(String(data.get("mobile_code") || "+507"), String(data.get("mobile") || "")),
         password,
       }),
     });
@@ -255,120 +317,405 @@ export function AccountAccess({ signedIn, startOnRegister = false }: { signedIn:
     );
   }
 
+  const recoveryHref = whatsappHref(
+    email.trim()
+      ? `Hola, olvidé la contraseña de mi cuenta. Mi correo es ${email.trim()}.`
+      : "Hola, olvidé la contraseña de mi cuenta.",
+  );
+
   return (
-    <div className="mx-auto grid max-w-xl gap-4 px-4 py-10">
-      <div className="flex gap-2" role="tablist" aria-label="Cuenta">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "entrar"}
-          className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === "entrar" ? "bg-brand text-white" : "border border-line"}`}
-          onClick={() => {
-            setTab("entrar");
-            setError("");
-          }}
-        >
-          Iniciar sesión
-        </button>
-        <button
-          type="button"
-          id="registro"
-          role="tab"
-          aria-selected={tab === "registro"}
-          className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === "registro" ? "bg-brand text-white" : "border border-line"}`}
-          onClick={() => {
-            setTab("registro");
-            setError("");
-          }}
-        >
-          Registrarse
-        </button>
+    <div className="mx-auto max-w-xl px-4 pt-4 pb-14">
+      <section className="rounded-[28px] bg-surface px-5 py-7 sm:px-8 sm:py-8">
+        <p className="text-xs font-bold tracking-[0.16em] text-brand uppercase">Cuenta</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">
+          {tab === "entrar" ? "Iniciar sesión" : "Registrarse"}
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-muted">{tab === "entrar" ? LOGIN_INTRO : REGISTER_INTRO}</p>
+
+        <div className="mt-6 rounded-3xl border border-white bg-white px-4 py-5 shadow-[0_12px_40px_rgba(25,37,119,0.08)] sm:px-6 sm:py-6">
+          <div className="mb-6 flex justify-center gap-2" role="tablist" aria-label="Cuenta">
+            <TabButton
+              id="entrar"
+              selected={tab === "entrar"}
+              onClick={() => {
+                setTab("entrar");
+                setError("");
+              }}
+            >
+              Iniciar sesión
+            </TabButton>
+            <TabButton
+              id="registro"
+              selected={tab === "registro"}
+              onClick={() => {
+                setTab("registro");
+                setError("");
+                setShowRecovery(false);
+              }}
+            >
+              Registrarse
+            </TabButton>
+          </div>
+
+          {tab === "entrar" ? (
+            <form onSubmit={enter} className="grid gap-4">
+              <IconField label="Correo electrónico" name="email" type="email" autoComplete="username" placeholder="ejemplo@correo.com" icon={<MailIcon />} value={email} onChange={setEmail} />
+              <PasswordField label="Contraseña" name="password" autoComplete="current-password" placeholder="Ingresa tu contraseña" />
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-ink">
+                  <input
+                    name="remember"
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(event) => setRemember(event.target.checked)}
+                    className="h-4 w-4 rounded border-line accent-brand"
+                  />
+                  Recordarme
+                </label>
+                <button type="button" className="font-semibold text-brand hover:underline" onClick={() => setShowRecovery((value) => !value)} aria-expanded={showRecovery}>
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
+              {showRecovery ? (
+                <p className="rounded-xl bg-surface px-3 py-2 text-sm leading-6 text-muted">
+                  El sitio todavía no restablece la contraseña solo. Escríbenos por{" "}
+                  <a href={recoveryHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
+                    WhatsApp
+                  </a>{" "}
+                  o a {site.email} con el correo de tu cuenta y te ayudamos a entrar.
+                </p>
+              ) : null}
+              {error ? <FormAlert>{error}</FormAlert> : null}
+              <SubmitButton disabled={submitting}>{submitting ? "Entrando…" : "Iniciar sesión"}</SubmitButton>
+            </form>
+          ) : (
+            <form onSubmit={register} className="grid gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <IconField label="Nombre" name="first_name" autoComplete="given-name" placeholder="Tu nombre" icon={<UserIcon />} />
+                <IconField label="Apellido" name="last_name" autoComplete="family-name" placeholder="Tu apellido" icon={<UserIcon />} />
+              </div>
+              <BirthField value={birthDate} onChange={setBirthDate} min={limits.min} max={limits.max} />
+              <IconField label="Correo electrónico" name="email" type="email" autoComplete="email" placeholder="ejemplo@correo.com" icon={<MailIcon />} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <PhoneField label="Teléfono" name="phone" codeName="phone_code" autoComplete="tel" />
+                <PhoneField label="Celular" name="mobile" codeName="mobile_code" autoComplete="tel" />
+              </div>
+              <PasswordField label="Contraseña" name="password" autoComplete="new-password" placeholder="Ingresa tu contraseña" />
+              <PasswordField label="Confirmar contraseña" name="password_confirm" autoComplete="new-password" placeholder="Confirma tu contraseña" />
+              <label className="flex items-start gap-2 text-sm leading-6 text-ink">
+                <input name="privacidad" type="checkbox" required className="mt-1 h-4 w-4 rounded border-line accent-brand" />
+                <span>
+                  Acepto la{" "}
+                  <Link href="/es/politica-de-privacidad/" className="font-semibold text-brand hover:underline">
+                    política de privacidad
+                  </Link>{" "}
+                  y que Grupo Cáceres guarde estos datos para gestionar mi cuenta y mis reservas.
+                </span>
+              </label>
+              {error ? <FormAlert>{error}</FormAlert> : null}
+              <SubmitButton disabled={submitting}>{submitting ? "Creando cuenta…" : "Crear cuenta"}</SubmitButton>
+            </form>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function TabButton({ id, selected, onClick, children }: { id?: string; selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      id={id}
+      role="tab"
+      aria-selected={selected}
+      className={`cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+        selected ? "bg-brand text-white shadow-sm" : "bg-white text-brand shadow-sm ring-1 ring-line hover:bg-surface"
+      }`}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FormAlert({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+      {children}
+    </p>
+  );
+}
+
+function SubmitButton({ disabled, children }: { disabled: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="submit"
+      disabled={disabled}
+      className="h-12 w-full cursor-pointer rounded-full bg-brand text-sm font-semibold text-white shadow-[0_10px_24px_rgba(55,75,211,0.28)] transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {children}
+    </button>
+  );
+}
+
+function IconField({
+  label,
+  name,
+  type = "text",
+  autoComplete,
+  placeholder,
+  icon,
+  value,
+  onChange,
+  min,
+  max,
+  hint,
+}: {
+  label: string;
+  name: string;
+  type?: string;
+  autoComplete: string;
+  placeholder?: string;
+  icon: ReactNode;
+  value?: string;
+  onChange?: (value: string) => void;
+  min?: string;
+  max?: string;
+  hint?: string;
+}) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
+        {label}
+      </label>
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">{icon}</span>
+        <input
+          id={id}
+          name={name}
+          type={type}
+          required
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          min={min}
+          max={max}
+          aria-describedby={hintId}
+          className={`${inputClass} pr-3.5 pl-11`}
+          {...(onChange ? { value: value ?? "", onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value) } : {})}
+        />
       </div>
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {error}
+      {hint ? (
+        <p id={hintId} className="text-xs text-muted">
+          {hint}
         </p>
       ) : null}
-      {tab === "entrar" ? (
-        <form onSubmit={enter} className="grid gap-4 rounded-2xl border border-line bg-white p-5">
-          <label className="grid gap-1 text-sm font-medium">
-            Correo
-            <input name="email" type="email" required autoComplete="email" className={fieldClass} />
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Contraseña
-            <input name="password" type="password" required autoComplete="current-password" minLength={8} className={fieldClass} />
-          </label>
-          <button type="submit" className="rounded-full bg-brand px-5 py-3 font-semibold text-white" disabled={submitting}>
-            {submitting ? "Entrando…" : "Iniciar sesión"}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={register} className="grid gap-4 rounded-2xl border border-line bg-white p-5">
-          <p className="text-sm leading-6 text-muted">
-            La cuenta es para clientes que se registran en este sitio. Si ya reservaste, usa el mismo correo del conductor.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-medium">
-              Nombre
-              <input name="first_name" required autoComplete="given-name" className={fieldClass} />
-            </label>
-            <label className="grid gap-1 text-sm font-medium">
-              Apellido
-              <input name="last_name" required autoComplete="family-name" className={fieldClass} />
-            </label>
-          </div>
-          <label className="grid gap-1 text-sm font-medium">
-            Fecha de nacimiento
-            <input
-              name="birth_date"
-              type="date"
-              required
-              min={limits.min}
-              max={limits.max}
-              value={birthDate}
-              onChange={(event) => setBirthDate(event.target.value)}
-              className={fieldClass}
-            />
-            <span className="font-normal text-muted">Tienes que tener 18 años o más.</span>
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Correo
-            <input name="email" type="email" required autoComplete="email" className={fieldClass} />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-medium">
-              Teléfono
-              <input name="phone" type="tel" required autoComplete="tel" className={fieldClass} />
-            </label>
-            <label className="grid gap-1 text-sm font-medium">
-              Celular
-              <input name="mobile" type="tel" required autoComplete="tel" className={fieldClass} />
-            </label>
-          </div>
-          <label className="grid gap-1 text-sm font-medium">
-            Contraseña
-            <input name="password" type="password" required autoComplete="new-password" minLength={8} className={fieldClass} />
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Confirmar contraseña
-            <input name="password_confirm" type="password" required autoComplete="new-password" minLength={8} className={fieldClass} />
-          </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input name="privacidad" type="checkbox" required className="mt-1" />
-            <span>
-              Acepto la{" "}
-              <Link href="/es/politica-de-privacidad/" className="text-brand hover:underline">
-                política de privacidad
-              </Link>{" "}
-              y que Grupo Cáceres guarde estos datos para gestionar mi cuenta y mis reservas.
-            </span>
-          </label>
-          <button type="submit" className="rounded-full bg-brand px-5 py-3 font-semibold text-white" disabled={submitting}>
-            {submitting ? "Creando cuenta…" : "Crear cuenta"}
-          </button>
-        </form>
-      )}
     </div>
+  );
+}
+
+function BirthField({ value, onChange, min, max }: { value: string; onChange: (iso: string) => void; min: string; max: string }) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const [text, setText] = useState(() => birthTextFromIso(value));
+
+  function commit(next: string) {
+    const masked = maskBirthDate(next);
+    setText(masked);
+    onChange(isoFromBirthText(masked));
+  }
+
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
+        Fecha de nacimiento
+      </label>
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">
+          <CalendarIcon />
+        </span>
+        <input
+          id={id}
+          name="birth_text"
+          inputMode="numeric"
+          autoComplete="bday"
+          required
+          placeholder="dd/mm/aaaa"
+          value={text}
+          onChange={(event) => commit(event.target.value)}
+          aria-describedby={hintId}
+          className={`${inputClass} pr-12 pl-11`}
+        />
+        <input
+          type="date"
+          form="ma-calendario"
+          min={min}
+          max={max}
+          value={value >= min && value <= max ? value : ""}
+          tabIndex={-1}
+          aria-label="Elegir fecha en el calendario"
+          onChange={(event) => {
+            onChange(event.target.value);
+            setText(birthTextFromIso(event.target.value));
+          }}
+          className="absolute inset-y-0 right-0 w-12 cursor-pointer opacity-0"
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[#7b8798]">
+          <CalendarIcon />
+        </span>
+      </div>
+      <input type="hidden" name="birth_date" value={value} />
+      <p id={hintId} className="text-xs text-muted">
+        Tienes que tener 18 años o más.
+      </p>
+    </div>
+  );
+}
+
+function PasswordField({ label, name, autoComplete, placeholder }: { label: string; name: string; autoComplete: string; placeholder: string }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
+        {label}
+      </label>
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#7b8798]">
+          <LockIcon />
+        </span>
+        <input
+          id={id}
+          name={name}
+          type={visible ? "text" : "password"}
+          required
+          minLength={8}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          className={`${inputClass} pr-12 pl-11`}
+        />
+        <button
+          type="button"
+          className="absolute inset-y-0 right-2 flex items-center rounded-full px-2 text-[#7b8798] hover:text-brand-dark"
+          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-pressed={visible}
+          onClick={() => setVisible((value) => !value)}
+        >
+          {visible ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PhoneField({ label, name, codeName, autoComplete }: { label: string; name: string; codeName: string; autoComplete: string }) {
+  const id = useId();
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-brand-dark">
+        {label}
+      </label>
+      <div className="flex h-12 items-center rounded-xl border border-line bg-white focus-within:border-brand">
+        <span className="pointer-events-none pl-3.5 text-[#7b8798]">
+          <PhoneIcon />
+        </span>
+        <select
+          name={codeName}
+          aria-label={`Indicativo de ${label.toLowerCase()}`}
+          defaultValue="+507"
+          className="h-full max-w-[6.75rem] shrink-0 cursor-pointer border-0 bg-transparent pr-1 pl-1.5 text-sm font-medium text-brand-dark outline-none"
+        >
+          {COUNTRY_CODES.map((country) => (
+            <option key={`${codeName}-${country.code}`} value={country.code}>
+              {country.iso} {country.code}
+            </option>
+          ))}
+        </select>
+        <input
+          id={id}
+          name={name}
+          type="tel"
+          required
+          inputMode="tel"
+          autoComplete={autoComplete}
+          placeholder="6000 0000"
+          className="h-full min-w-0 flex-1 bg-transparent pr-3 text-sm text-ink outline-none placeholder:text-[#98a2b3]"
+        />
+      </div>
+    </div>
+  );
+}
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function MailIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m4 7 8 6 8-6" />
+    </Icon>
+  );
+}
+
+function LockIcon() {
+  return (
+    <Icon>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <Icon>
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </Icon>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <Icon>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6.5 0 10 6 10 6a18.4 18.4 0 0 1-4.1 4.6" />
+      <path d="M6.7 6.8C3.8 8.7 2 12 2 12s3.5 6 10 6c1.4 0 2.7-.3 3.8-.7" />
+      <path d="M9.9 9.9a2.5 2.5 0 0 0 3.5 3.5" />
+    </Icon>
+  );
+}
+
+function UserIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" />
+    </Icon>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <Icon>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M8 3.5V7M16 3.5V7M4 10h16" />
+    </Icon>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <Icon>
+      <path d="M6.5 3.5h3l1.5 3.5-2 1.2a12.5 12.5 0 0 0 6.8 6.8l1.2-2 3.5 1.5v3A1.5 1.5 0 0 1 19 19 15.5 15.5 0 0 1 5 5a1.5 1.5 0 0 1 1.5-1.5Z" />
+    </Icon>
   );
 }

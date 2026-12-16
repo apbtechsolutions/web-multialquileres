@@ -9,19 +9,20 @@ export async function readSessionToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value || "";
 }
 
-function cookieOptions(maxAge: number) {
+function cookieOptions(maxAge?: number) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge,
+    ...(maxAge == null ? {} : { maxAge }),
   };
 }
 
-export function withSession(response: NextResponse, token: string) {
-  response.cookies.set(SESSION_COOKIE, token, cookieOptions(MAX_AGE));
-  response.cookies.set(ACCOUNT_FLAG_COOKIE, "1", { ...cookieOptions(MAX_AGE), httpOnly: false });
+export function withSession(response: NextResponse, token: string, remember = true) {
+  const options = cookieOptions(remember ? MAX_AGE : undefined);
+  response.cookies.set(SESSION_COOKIE, token, options);
+  response.cookies.set(ACCOUNT_FLAG_COOKIE, "1", { ...options, httpOnly: false });
   return response;
 }
 

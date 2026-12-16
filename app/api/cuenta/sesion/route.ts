@@ -20,7 +20,8 @@ export async function POST(request: Request) {
   if (!result.ok) {
     return NextResponse.json({ ok: false, detail: accountErrorMessage(result) }, { status: result.status });
   }
-  return withSession(NextResponse.json({ ok: true, account: result.data.account }), result.data.token);
+  const remember = input.remember === true;
+  return withSession(NextResponse.json({ ok: true, account: result.data.account }), result.data.token, remember);
 }
 
 export async function GET() {
