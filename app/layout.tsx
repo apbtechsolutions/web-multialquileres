@@ -4,7 +4,6 @@ import { CookieBanner } from "@/components/conversion/CookieBanner";
 import { WhatsAppButton } from "@/components/conversion/WhatsAppButton";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { fleetNavLinks, readFleetSnapshot } from "@/lib/hub360/fleet";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -41,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
-        <Header initialLinks={fleetNavLinks(readFleetSnapshot())} />
+        <Header />
         <main id="contenido">{children}</main>
         <Footer />
         <WhatsAppButton />

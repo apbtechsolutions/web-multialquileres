@@ -1,45 +1,44 @@
-import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
-import { PageIntro } from "@/components/layout/PageIntro";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
+import { HeroMedia } from "@/components/home/HeroMedia";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { allVehicles } from "@/lib/fleet";
+import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
+import { heroMedia } from "@/lib/hero";
 import { readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
-import { formatUsd } from "@/lib/site";
+
+const intro =
+  "Encuentra el auto ideal al mejor precio. Reserva fácilmente y disfruta de un servicio rápido, seguro y sin complicaciones.";
 
 export const metadata = pageMetadata({
-  title: "Catálogo de autos en alquiler en Panamá | Multialquileres",
-  description:
-    "Consulta los modelos publicados por Multialquileres Panamá: SUV, hatchback, sedán, pickup y busito, con tarifa diaria de referencia.",
+  title: "Alquiler de Autos | Multialquileres",
+  description: intro,
   path: "/es/vehiculos/",
 });
 
 export const dynamic = "force-dynamic";
 
-export default async function VehiclesPage() {
+export default function VehiclesPage() {
   const fleet = readFleetSnapshot();
-  const vehicles = allVehicles(fleet);
-  const prices = vehicles.map((item) => item.fromPrice).filter((price): price is number => price != null);
   const crumbs = [
     { name: "Inicio", path: "/es/" },
-    { name: "Vehículos", path: "/es/vehiculos/" },
+    { name: "Alquiler de Autos", path: "/es/vehiculos/" },
   ];
 
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
-      <PageIntro
-        crumbs={crumbs}
-        eyebrow="Flota"
-        title="Autos publicados para alquilar en Panamá"
-        intro={
-          vehicles.length
-            ? `La flota de APBHUB360 reúne ${vehicles.length} modelos en ${fleet.length} ${fleet.length === 1 ? "categoría" : "categorías"}.${prices.length ? ` Las tarifas de referencia van de ${formatUsd(Math.min(...prices))} a ${formatUsd(Math.max(...prices))} por día.` : ""} Filtra por categoría, transmisión, combustible o pasajeros y pide la cotización del modelo que te interese.`
-            : "El catálogo muestra los autos publicados para alquilar."
-        }
-      />
-      <div className="mx-auto max-w-6xl px-4 py-10">
-        <FleetExplorer fleet={fleet} />
+      <section className="relative h-40 overflow-hidden bg-brand-dark sm:h-52" aria-label="Banner de alquiler de autos">
+        <HeroMedia media={heroMedia()} />
+      </section>
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:py-5">
+        <Breadcrumbs items={crumbs} />
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-brand">Alquiler de Autos</h1>
+        <div className="mt-2 h-px bg-[#d7e6fb]" />
+        <p className="mt-3 max-w-3xl text-base leading-6 text-muted">{intro}</p>
+        <div className="mt-5">
+          <FleetExplorer fleet={fleet} />
+        </div>
       </div>
     </>
   );

@@ -12,12 +12,13 @@ export function PageIntro({
   intro: string;
 }) {
   return (
-    <header className="bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10">
+    <header className="bg-white">
+      <div className="mx-auto max-w-6xl px-4 py-4">
         <Breadcrumbs items={crumbs} />
-        {eyebrow ? <p className="text-sm font-semibold tracking-wide text-brand uppercase">{eyebrow}</p> : null}
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">{title}</h1>
-        <p className="max-w-3xl text-base leading-7 text-muted">{intro}</p>
+        {eyebrow ? <p className="mt-2 text-xs font-semibold tracking-wide text-brand uppercase">{eyebrow}</p> : null}
+        <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight text-brand sm:text-3xl">{title}</h1>
+        <div className="mt-2 h-px bg-[#d7e6fb]" />
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{intro}</p>
       </div>
     </header>
   );

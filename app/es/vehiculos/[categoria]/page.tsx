@@ -45,10 +45,10 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         title={category.title}
         intro={`${category.summary} Hay ${category.count} ${category.count === 1 ? "modelo publicado" : "modelos publicados"}${category.minPrice != null ? `, desde ${formatUsd(category.minPrice)} por día` : ""}. Entre ellos están ${examples}.`}
       />
-      <div className="mx-auto max-w-6xl px-4 py-10">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto max-w-6xl px-4 py-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {category.vehicles.map((vehicle) => (
-            <VehicleCard key={vehicle.slug} vehicle={vehicle} />
+            <VehicleCard key={vehicle.slug} vehicle={vehicle} variant="catalog" />
           ))}
         </div>
         <p className="mt-8 text-sm">

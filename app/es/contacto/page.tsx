@@ -34,7 +34,7 @@ export default function ContactPage() {
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <JsonLd data={contactJsonLd} />
       <div className="relative mx-auto max-w-6xl px-4 py-8">
-        <Breadcrumbs items={crumbs} separator=">" />
+        <Breadcrumbs items={crumbs} />
         <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-xl">
             <h1 className="text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">Contáctanos</h1>

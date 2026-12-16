@@ -37,7 +37,7 @@ export default async function LoginPage({
           intro="Aquí ves las reservas de tu cuenta, si están activas y qué cambió en su gestión."
         />
       ) : (
-        <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pt-8">
+        <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pt-4">
           <Breadcrumbs items={crumbs} />
         </div>
       )}

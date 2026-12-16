@@ -31,6 +31,8 @@ const exact: Record<string, string> = {
   "/en/": "/es/",
   "/fleet": "/es/vehiculos/",
   "/fleet/": "/es/vehiculos/",
+  "/vehiculos": "/es/vehiculos/",
+  "/vehiculos/": "/es/vehiculos/",
   "/contact": "/es/contacto/",
   "/contact/": "/es/contacto/",
   "/faq": "/es/preguntas-frecuentes/",
@@ -66,5 +68,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/es/:path*", "/en", "/en/:path*", "/fleet", "/fleet/:path*", "/contact", "/faq", "/conditions"],
+  matcher: ["/", "/es/:path*", "/en", "/en/:path*", "/fleet", "/fleet/:path*", "/vehiculos", "/vehiculos/", "/contact", "/faq", "/conditions"],
 };

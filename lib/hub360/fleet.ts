@@ -3,7 +3,6 @@ import path from "path";
 import { cache } from "react";
 import { after } from "next/server";
 import publishedCatalog from "@/data/fleet.json";
-import { allVehicles } from "@/lib/fleet";
 import { FLEET_API_ORIGIN, hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
 import type { FleetCategory, Vehicle } from "@/types/content";
@@ -281,20 +280,6 @@ export function readFleetSnapshot(): FleetCategory[] {
   const stored = storedFleet();
   if (!stored || Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
   return visibleFleet();
-}
-
-export function fleetNavLinks(catalog: FleetCategory[]) {
-  return allVehicles(catalog).flatMap((vehicle) => {
-    if (!vehicle.slug || !vehicle.categorySlug || !vehicle.name) return [];
-    return [
-      {
-        name: vehicle.name,
-        category: vehicle.category || "Flota",
-        categorySlug: vehicle.categorySlug,
-        href: `/es/vehiculos/${vehicle.categorySlug}/${vehicle.slug}/`,
-      },
-    ];
-  });
 }
 
 async function readPublishedFleet(): Promise<FleetCategory[]> {
