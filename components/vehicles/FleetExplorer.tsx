@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
-import { site } from "@/lib/site";
 import type { FleetCategory, Vehicle } from "@/types/content";
 
 type Bounds = { min: number; max: number };
@@ -137,23 +136,22 @@ export function FleetExplorer({ fleet }: { fleet: FleetCategory[] }) {
             Limpiar
           </button>
         ) : null}
-        <p className="ml-auto text-sm text-muted">
-          {filtered.length} {filtered.length === 1 ? "vehículo" : "vehículos"}
-        </p>
       </div>
       {summary ? <p className="mt-3 text-sm font-medium text-ink">{summary}</p> : null}
       {filtered.length ? (
-        <ul className="mt-5 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-5 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((vehicle) => (
-            <li key={`${vehicle.categorySlug}-${vehicle.slug}`}>
-              <VehicleCard vehicle={vehicle} variant="catalog" />
+            <li key={`${vehicle.id}-${vehicle.categorySlug}-${vehicle.slug}`}>
+              <VehicleCard
+                vehicle={vehicle}
+                reserveHref={`/es/reservar/?vehiculo=${vehicle.slug}${vehicle.id ? `&unidad=${encodeURIComponent(String(vehicle.id))}` : ""}`}
+              />
             </li>
           ))}
         </ul>
       ) : (
         <p className="mt-6 text-sm text-muted">No hay vehículos para esta combinación de precio, categoría y marca.</p>
       )}
-      <p className="mt-6 text-xs leading-5 text-muted">{site.priceDisclaimer}</p>
     </div>
   );
 }

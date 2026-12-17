@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { allVehicles } from "@/lib/fleet";
+import { uniqueModels } from "@/lib/fleet";
 import { loadPublishedFleet } from "@/lib/hub360/fleet";
 
 export async function GET() {
-  const vehicles = allVehicles(await loadPublishedFleet()).map((vehicle) => ({
+  const vehicles = uniqueModels(await loadPublishedFleet()).map((vehicle) => ({
     slug: vehicle.slug,
     brand: vehicle.brand,
     model: vehicle.model,

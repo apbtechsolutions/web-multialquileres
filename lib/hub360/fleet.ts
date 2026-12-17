@@ -8,6 +8,7 @@ import { channelPath, hub360Fetch } from "@/lib/hub360/client";
 import type { FleetCategory, Vehicle } from "@/types/content";
 
 type HubVehicle = {
+  id?: string;
   slug?: string;
   brand?: string;
   model?: string;
@@ -70,7 +71,7 @@ function toVehicle(row: HubVehicle): Vehicle | null {
   const categoryName = (row.category_name || row.category_web || "Otros").trim();
   const categorySlug = slugify(row.category_code || categoryName);
   return {
-    id: 0,
+    id: (row.id || "").trim() || slug,
     slug,
     brand,
     model,
@@ -91,36 +92,11 @@ function toVehicle(row: HubVehicle): Vehicle | null {
   };
 }
 
-function prefer(current: Vehicle, next: Vehicle): Vehicle {
-  const currentPrice = current.fromPrice ?? Number.POSITIVE_INFINITY;
-  const nextPrice = next.fromPrice ?? Number.POSITIVE_INFINITY;
-  const winner = nextPrice < currentPrice ? next : current;
-  const other = winner === next ? current : next;
-  return {
-    ...winner,
-    image: winner.image || other.image,
-    deposit: winner.deposit ?? other.deposit,
-    passengers: winner.passengers ?? other.passengers,
-    doors: winner.doors ?? other.doors,
-    bigLuggage: winner.bigLuggage ?? other.bigLuggage,
-    transmission: winner.transmission || other.transmission,
-    fuel: winner.fuel || other.fuel,
-    airConditioner: winner.airConditioner || other.airConditioner,
-  };
-}
-
 export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
-  const byModel = new Map<string, Vehicle>();
+  const groups = new Map<string, Vehicle[]>();
   for (const row of rows) {
     const vehicle = toVehicle(row);
     if (!vehicle) continue;
-    const key = `${vehicle.categorySlug}:${vehicle.slug}`;
-    const current = byModel.get(key);
-    byModel.set(key, current ? prefer(current, vehicle) : vehicle);
-  }
-
-  const groups = new Map<string, Vehicle[]>();
-  for (const vehicle of byModel.values()) {
     const list = groups.get(vehicle.categorySlug) || [];
     list.push(vehicle);
     groups.set(vehicle.categorySlug, list);

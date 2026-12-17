@@ -85,7 +85,7 @@ export async function vehicleAvailability(trip: WebTrip, slug: string, legacyId?
     trip,
     vehiculo: { slug, id: legacyId },
   });
-  const key = `${tripKey(trip)}|${mapped.slug || ""}|${mapped.legacy_catalog_id || ""}`;
+  const key = `${tripKey(trip)}|${mapped.slug || ""}|${mapped.vehicle_id || ""}|${mapped.legacy_catalog_id || ""}`;
   const hit = store().single.get(key);
   if (hit && Date.now() - hit.at < SINGLE_MS) {
     return { ok: true as const, status: hit.status, payload: hit.payload };
@@ -99,6 +99,7 @@ export async function vehicleAvailability(trip: WebTrip, slug: string, legacyId?
       start_datetime: mapped.start_datetime,
       end_datetime: mapped.end_datetime,
       slug: mapped.slug,
+      vehicle_id: mapped.vehicle_id,
       legacy_catalog_id: mapped.legacy_catalog_id,
       extra_codes: [],
     },

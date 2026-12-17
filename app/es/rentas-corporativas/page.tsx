@@ -1,5 +1,5 @@
 import { RequestForm } from "@/components/forms/RequestForm";
-import { allVehicles } from "@/lib/fleet";
+import { uniqueModels } from "@/lib/fleet";
 import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -16,7 +16,7 @@ export const metadata = pageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function CorporatePage() {
-  const vehicles = allVehicles(await loadPublishedFleet());
+  const vehicles = uniqueModels(await loadPublishedFleet());
   const crumbs = [
     { name: "Inicio", path: "/es/" },
     { name: "Rentas corporativas", path: "/es/rentas-corporativas/" },

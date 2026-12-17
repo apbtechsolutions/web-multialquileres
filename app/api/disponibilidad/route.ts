@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
   const vehiculo = (body as { vehiculo?: { slug?: string; id?: number | string } }).vehiculo;
   const single = bookingPayloadFromWeb({ trip, vehiculo });
-  if (!single.slug && single.legacy_catalog_id == null) {
+  if (!single.slug && single.legacy_catalog_id == null && !single.vehicle_id) {
     return NextResponse.json(
       { ok: false, code: "missing_vehicle", detail: "Falta el vehículo." },
       { status: 400 },

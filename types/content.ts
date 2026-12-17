@@ -1,5 +1,5 @@
 export type Vehicle = {
-  id: number;
+  id: number | string;
   slug: string;
   brand: string;
   model: string;

@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!mapped.slug && mapped.legacy_catalog_id == null) {
+  if (!mapped.slug && mapped.legacy_catalog_id == null && !mapped.vehicle_id) {
     return NextResponse.json(
       { ok: false, code: "missing_vehicle", detail: "Falta el vehículo." },
       { status: 400 },

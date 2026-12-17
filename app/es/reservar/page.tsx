@@ -20,7 +20,11 @@ type Search = Record<string, string | string[] | undefined>;
 
 export default async function ReservePage({ searchParams }: { searchParams: Promise<Search> }) {
   const trip = readTrip(await searchParams);
-  const vehicle = allVehicles(await loadPublishedFleet()).find((item) => item.slug === trip.vehiculo) ?? null;
+  const listed = allVehicles(await loadPublishedFleet());
+  const vehicle =
+    (trip.unidad ? listed.find((item) => String(item.id) === trip.unidad) : undefined) ??
+    listed.find((item) => item.slug === trip.vehiculo) ??
+    null;
   const crumbs = [
     { name: "Inicio", path: "/es/" },
     { name: "Buscar", path: "/es/buscar/" },

@@ -88,7 +88,7 @@ export default async function VehiclePage({ params }: { params: Promise<Params> 
         crumbs={crumbs}
         eyebrow={vehicle.category}
         title={`Alquiler de ${vehicle.name}`}
-        intro={`${vehicle.name} forma parte de la categoría ${vehicle.category} publicada por Multialquileres Panamá. ${vehicle.passengers ? `El catálogo indica ${vehicle.passengers} pasajeros.` : ""} ${vehicle.fromPrice != null ? `La tarifa diaria de referencia parte de ${formatUsd(vehicle.fromPrice)}.` : ""} ${site.priceDisclaimer}`}
+        intro={`${vehicle.name} forma parte de la categoría ${vehicle.category} publicada por Multialquileres Panamá. ${vehicle.passengers ? `El catálogo indica ${vehicle.passengers} pasajeros.` : ""} ${vehicle.fromPrice != null ? `La tarifa diaria de referencia parte de ${formatUsd(vehicle.fromPrice)}.` : ""}`}
       />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="rounded-2xl bg-surface">

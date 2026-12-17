@@ -9,6 +9,18 @@ export function panamaDateTimeIso(date: string, time: string) {
   return `${day}T${normalizedClock}-05:00`;
 }
 
+function splitVehicleId(id: number | string | undefined) {
+  const raw = String(id ?? "").trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) {
+    return { vehicle_id: raw, legacy_catalog_id: undefined as number | undefined };
+  }
+  const legacyNumber = Number(raw);
+  if (Number.isInteger(legacyNumber) && legacyNumber > 0) {
+    return { vehicle_id: undefined as string | undefined, legacy_catalog_id: legacyNumber };
+  }
+  return { vehicle_id: undefined as string | undefined, legacy_catalog_id: undefined as number | undefined };
+}
+
 export function mapDocumentType(label: string) {
   const value = (label || "").trim().toLowerCase();
   if (value.includes("pasaporte") || value === "passport") return "PASSPORT";
@@ -49,8 +61,7 @@ export function bookingPayloadFromWeb(input: {
   const conductor = input.conductor || {};
   const vehicle = input.vehiculo || {};
   const slug = String(vehicle.slug || trip.vehiculo || "").trim();
-  const legacyNumber = Number(vehicle.id);
-  const legacy = Number.isInteger(legacyNumber) && legacyNumber > 0 ? legacyNumber : undefined;
+  const identity = splitVehicleId(vehicle.id);
 
   return {
     pickup_branch_code: branchCodeFromSlug(String(trip.entrega || "")),
@@ -58,7 +69,8 @@ export function bookingPayloadFromWeb(input: {
     start_datetime: panamaDateTimeIso(String(trip.desde || ""), String(trip.horaDesde || "09:00")),
     end_datetime: panamaDateTimeIso(String(trip.hasta || ""), String(trip.horaHasta || "09:00")),
     slug: slug || undefined,
-    legacy_catalog_id: Number.isFinite(legacy) ? legacy : undefined,
+    vehicle_id: identity.vehicle_id,
+    legacy_catalog_id: identity.legacy_catalog_id,
     origin_channel: "WEB",
     origin_source: "MULTIALQUILERES_WEBSITE",
     external_reference: input.externalReference || undefined,

@@ -32,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const urls = [
     ...staticPaths,
     ...fleet.map((category) => `/es/vehiculos/${category.slug}/`),
-    ...fleet.flatMap((category) => category.vehicles.map((vehicle) => vehiclePath(vehicle))),
+    ...[...new Set(fleet.flatMap((category) => category.vehicles.map((vehicle) => vehiclePath(vehicle))))],
     ...faqTopics.map((topic) => `/es/preguntas-frecuentes/${topic.slug}/`),
     ...branches.map((branch) => `/es/sucursales/${branch.slug}/`),
   ];

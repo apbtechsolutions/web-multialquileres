@@ -6,6 +6,7 @@ export type TripQuery = {
   horaDesde: string;
   horaHasta: string;
   vehiculo: string;
+  unidad?: string;
 };
 
 export function readTrip(source: Record<string, string | string[] | undefined>): TripQuery {
@@ -19,6 +20,7 @@ export function readTrip(source: Record<string, string | string[] | undefined>):
     horaDesde: one(source.horaDesde) || "09:00",
     horaHasta: one(source.horaHasta) || "09:00",
     vehiculo: one(source.vehiculo),
+    unidad: one(source.unidad),
   };
 }
 

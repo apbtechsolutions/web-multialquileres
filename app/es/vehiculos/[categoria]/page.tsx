@@ -34,7 +34,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
     { name: "Vehículos", path: "/es/vehiculos/" },
     { name: category.name, path: `/es/vehiculos/${category.slug}/` },
   ];
-  const examples = category.vehicles.slice(0, 4).map((vehicle) => vehicle.name).join(", ");
+  const examples = [...new Set(category.vehicles.map((vehicle) => vehicle.name))].slice(0, 4).join(", ");
 
   return (
     <>
@@ -43,12 +43,16 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         crumbs={crumbs}
         eyebrow={category.name}
         title={category.title}
-        intro={`${category.summary} Hay ${category.count} ${category.count === 1 ? "modelo publicado" : "modelos publicados"}${category.minPrice != null ? `, desde ${formatUsd(category.minPrice)} por día` : ""}. Entre ellos están ${examples}.`}
+        intro={`${category.summary} Hay ${category.count} ${category.count === 1 ? "vehículo" : "vehículos"}${category.minPrice != null ? `, desde ${formatUsd(category.minPrice)} por día` : ""}. Entre ellos están ${examples}.`}
       />
       <div className="mx-auto max-w-6xl px-4 py-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {category.vehicles.map((vehicle) => (
-            <VehicleCard key={vehicle.slug} vehicle={vehicle} variant="catalog" />
+            <VehicleCard
+              key={`${vehicle.id}-${vehicle.slug}`}
+              vehicle={vehicle}
+              reserveHref={`/es/reservar/?vehiculo=${vehicle.slug}${vehicle.id ? `&unidad=${encodeURIComponent(String(vehicle.id))}` : ""}`}
+            />
           ))}
         </div>
         <p className="mt-8 text-sm">

@@ -5,7 +5,7 @@ import { SearchWidget } from "@/components/home/SearchWidget";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
-import { allVehicles } from "@/lib/fleet";
+import { uniqueModels } from "@/lib/fleet";
 import { heroMedia } from "@/lib/hero";
 import { readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
@@ -120,8 +120,7 @@ export default async function SpanishHomePage() {
 }
 
 function HomeCatalog({ fleet }: { fleet: ReturnType<typeof readFleetSnapshot> }) {
-  const vehicles = allVehicles(fleet);
-  const featured = [...vehicles]
+  const featured = uniqueModels(fleet)
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
   if (!featured.length && !fleet.length) return null;
@@ -130,12 +129,9 @@ function HomeCatalog({ fleet }: { fleet: ReturnType<typeof readFleetSnapshot> })
     <>
       {featured.length ? (
         <section className="mx-auto max-w-6xl px-4 py-14">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-3xl font-semibold text-brand-dark">Modelos destacados del catálogo</h2>
-              <p className="mt-2 max-w-2xl text-muted">
-                Modelos publicados para alquilar. El resto está en el catálogo, agrupado por categoría.
-              </p>
+              <h2 className="text-3xl font-semibold text-brand-dark">Reserva online y sin complicaciones</h2>
             </div>
             <Link href="/es/vehiculos/" className="hidden font-semibold text-brand hover:underline sm:inline">
               Ver todos los vehículos
@@ -154,7 +150,9 @@ function HomeCatalog({ fleet }: { fleet: ReturnType<typeof readFleetSnapshot> })
           <div className="mx-auto max-w-6xl px-4 py-14">
             <h2 className="text-3xl font-semibold text-brand-dark">Categorías publicadas</h2>
             <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {fleet.map((category) => (
+              {fleet.map((category) => {
+                const models = new Set(category.vehicles.map((item) => item.slug)).size;
+                return (
                 <article key={category.slug} className="rounded-2xl border border-line bg-white p-5">
                   <h3 className="text-xl font-semibold text-brand-dark">
                     <Link href={`/es/vehiculos/${category.slug}/`} className="hover:underline">
@@ -163,11 +161,12 @@ function HomeCatalog({ fleet }: { fleet: ReturnType<typeof readFleetSnapshot> })
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-muted">{category.summary}</p>
                   <p className="mt-3 text-sm font-medium">
-                    {category.count} {category.count === 1 ? "modelo" : "modelos"}
+                    {models} {models === 1 ? "modelo" : "modelos"}
                     {category.minPrice != null ? ` · desde ${formatUsd(category.minPrice)} por día` : ""}
                   </p>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
