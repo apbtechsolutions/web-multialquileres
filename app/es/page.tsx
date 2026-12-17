@@ -30,10 +30,10 @@ export default async function SpanishHomePage() {
       <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
       <section className="bg-surface">
-        <div className="relative h-[46vh] min-h-[240px] max-h-[460px] overflow-hidden bg-brand-dark">
+        <div className="relative aspect-[2536/1080] w-full max-h-[min(720px,78vh)] overflow-hidden bg-brand-dark">
           <HeroMedia media={media} />
         </div>
-        <div className="relative z-10 mx-auto -mt-16 max-w-6xl px-4 pb-8">
+        <div className="relative z-10 mx-auto mt-4 max-w-6xl px-4 pb-8 md:-mt-16">
           <div className="rounded-2xl border border-line bg-white p-4 shadow-xl sm:p-5">
             <h1 className="text-2xl font-semibold text-brand sm:text-3xl">Alquiler de autos en Panamá con Multialquileres</h1>
             <div className="mt-4">

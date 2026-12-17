@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { HeroMedia } from "@/components/home/HeroMedia";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
-import { heroMedia } from "@/lib/hero";
+import { catalogBanner } from "@/data/hero";
 import { readFleetSnapshot } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
@@ -29,7 +29,7 @@ export default function VehiclesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <section className="relative h-40 overflow-hidden bg-brand-dark sm:h-52" aria-label="Banner de alquiler de autos">
-        <HeroMedia media={heroMedia()} />
+        <HeroMedia media={catalogBanner} />
       </section>
       <div className="mx-auto max-w-6xl px-4 py-4 sm:py-5">
         <Breadcrumbs items={crumbs} />
