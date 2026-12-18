@@ -122,6 +122,9 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
 }
 
 const CACHE_FILE = path.join(process.cwd(), ".cache", "fleet-production.json");
+const LIVE_WAIT_MS = 4_500;
+const PULL_TIMEOUT_MS = 20_000;
+const FLEET_PAGE_GUARD = 40;
 
 type FleetMemory = { at: number; data: FleetCategory[] };
 type FleetSlot = {
@@ -189,8 +192,11 @@ function remember(data: FleetCategory[]) {
   return data;
 }
 
-const FLEET_TIMEOUT_MS = 8_000;
-const FLEET_PAGE_GUARD = 40;
+function waitFleet(ms: number) {
+  return new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), ms);
+  });
+}
 
 async function pullFleet(): Promise<FleetCategory[] | null> {
   if (!hub360Config().configured) return null;
@@ -203,11 +209,11 @@ async function pullFleet(): Promise<FleetCategory[] | null> {
     seen.add(path);
     const result = await hub360Fetch<FleetPage<HubVehicle> | HubVehicle[]>(path, {
       cache: "no-store",
-      timeoutMs: FLEET_TIMEOUT_MS,
+      timeoutMs: PULL_TIMEOUT_MS,
       origin: FLEET_API_ORIGIN,
     });
     if (!result.ok) {
-      console.error(`No se pudo leer la flota de producción (${result.status} ${result.code}).`);
+      console.error("channel_fleet_upstream_failed", result.status, result.code);
       return null;
     }
     const batch = fleetPageRows(result.data);
@@ -238,16 +244,33 @@ function refreshFleet() {
   return slot.inflight;
 }
 
-async function readPublishedFleet(): Promise<FleetCategory[]> {
-  const configured = hub360Config().configured;
-  const live = configured ? await refreshFleet() : null;
-  return chooseCatalog({
-    configured,
-    live,
-    previous: storedFleet()?.data ?? null,
-    published: publishedFleet,
-  });
+function scheduleFleetRefresh() {
+  void refreshFleet();
 }
 
-/** Una lectura de producción por visita. cache() solo junta las llamadas de la misma respuesta. */
+async function readPublishedFleet(): Promise<FleetCategory[]> {
+  const configured = hub360Config().configured;
+  const previous = storedFleet()?.data ?? null;
+  const published = publishedFleet;
+
+  if (!configured) {
+    return chooseCatalog({ configured: false, live: null, previous, published });
+  }
+
+  scheduleFleetRefresh();
+
+  const live = await Promise.race([refreshFleet(), waitFleet(LIVE_WAIT_MS)]);
+  return chooseCatalog({ configured: true, live, previous, published });
+}
+
+/** Catálogo para la página: responde en segundos y renueva producción en paralelo. */
 export const loadPublishedFleet = cache(readPublishedFleet);
+
+/** Al arrancar el proceso, llena la copia local antes de la primera visita. */
+export async function warmPublishedFleet() {
+  try {
+    await refreshFleet();
+  } catch {
+    /* la primera visita sigue teniendo respaldo */
+  }
+}

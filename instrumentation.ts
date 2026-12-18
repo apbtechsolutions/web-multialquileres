@@ -1,3 +1,6 @@
 export async function register() {
-  // Cada visita lee el catálogo en producción. No se guarda una copia para las siguientes.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { warmPublishedFleet } = await import("@/lib/hub360/fleet");
+    void warmPublishedFleet();
+  }
 }

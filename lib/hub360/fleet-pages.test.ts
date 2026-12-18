@@ -39,7 +39,8 @@ test("cada visita muestra la lectura de producción, no el archivo de 49", () =>
   const live = ["produccion-ahora"];
   assert.deepEqual(chooseCatalog({ configured: true, live, previous, published }), live);
   assert.deepEqual(chooseCatalog({ configured: true, live: null, previous, published }), previous);
-  assert.deepEqual(chooseCatalog({ configured: true, live: null, previous: null, published }), []);
+  assert.deepEqual(chooseCatalog({ configured: true, live: null, previous: null, published }), published);
+  assert.deepEqual(chooseCatalog({ configured: true, live: [], previous: null, published }), published);
   assert.deepEqual(chooseCatalog({ configured: false, live: null, previous: null, published }), published);
 });
 
