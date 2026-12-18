@@ -122,7 +122,6 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
 }
 
 const CACHE_FILE = path.join(process.cwd(), ".cache", "fleet-production.json");
-const LIVE_WAIT_MS = 4_500;
 const PULL_TIMEOUT_MS = 20_000;
 const FLEET_PAGE_GUARD = 40;
 
@@ -192,12 +191,6 @@ function remember(data: FleetCategory[]) {
   return data;
 }
 
-function waitFleet(ms: number) {
-  return new Promise<null>((resolve) => {
-    setTimeout(() => resolve(null), ms);
-  });
-}
-
 async function pullFleet(): Promise<FleetCategory[] | null> {
   if (!hub360Config().configured) return null;
 
@@ -260,8 +253,7 @@ async function readPublishedFleet(): Promise<FleetCategory[]> {
   const emptyPublished: FleetCategory[] = [];
   if (previous?.length) {
     scheduleFleetRefresh();
-    const live = await Promise.race([refreshFleet(), waitFleet(LIVE_WAIT_MS)]);
-    return chooseCatalog({ configured: true, live, previous, published: emptyPublished });
+    return previous;
   }
 
   const live = await refreshFleet();

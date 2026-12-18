@@ -14,8 +14,6 @@ const roboto = Roboto({
   variable: "--font-roboto",
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
