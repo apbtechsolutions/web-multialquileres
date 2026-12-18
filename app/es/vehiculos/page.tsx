@@ -37,11 +37,7 @@ export default async function VehiclesPage() {
         <div className="mt-2 h-px bg-[#d7e6fb]" />
         <p className="mt-3 text-base leading-6 text-muted">{intro}</p>
         <div className="mt-5">
-          {fleet.some((category) => category.vehicles.length) ? (
-            <FleetExplorer fleet={fleet} />
-          ) : (
-            <p className="text-sm text-muted">No se pudo leer la flota de producción. Vuelve a cargar la página.</p>
-          )}
+          <FleetExplorer fleet={fleet} />
         </div>
       </div>
     </>

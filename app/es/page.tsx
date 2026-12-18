@@ -2,6 +2,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { HeroMedia } from "@/components/home/HeroMedia";
 import { SearchWidget } from "@/components/home/SearchWidget";
+import { WhyChooseUs } from "@/components/home/WhyChooseUs";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
@@ -11,7 +12,7 @@ import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import type { FleetCategory } from "@/types/content";
 import { pageMetadata } from "@/lib/seo";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/schema";
-import { formatUsd, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Alquiler de autos en Ciudad de Panamá | Multialquileres",
@@ -45,6 +46,7 @@ export default async function SpanishHomePage() {
       </section>
 
       <HomeCatalog fleet={fleet} />
+      <WhyChooseUs />
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-semibold text-brand-dark">Cómo se alquila</h2>
@@ -124,18 +126,12 @@ function HomeCatalog({ fleet }: { fleet: FleetCategory[] }) {
   const featured = uniqueModels(fleet)
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
-  if (!featured.length && !fleet.length) {
-    return (
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <p className="text-sm text-muted">No se pudo leer la flota de producción. Vuelve a cargar la página.</p>
-      </section>
-    );
-  }
+  if (!featured.length && !fleet.length) return null;
 
   return (
     <>
       {featured.length ? (
-        <section className="mx-auto max-w-6xl px-4 py-14">
+        <section className="mx-auto max-w-6xl px-4 pb-6 pt-8">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="text-3xl font-semibold text-brand-dark">Reserva online y sin complicaciones</h2>
@@ -144,37 +140,10 @@ function HomeCatalog({ fleet }: { fleet: FleetCategory[] }) {
               Ver todos los vehículos
             </Link>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((vehicle) => (
               <VehicleCard key={`${vehicle.categorySlug}-${vehicle.slug}`} vehicle={vehicle} />
             ))}
-          </div>
-        </section>
-      ) : null}
-
-      {fleet.length ? (
-        <section className="bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-14">
-            <h2 className="text-3xl font-semibold text-brand-dark">Categorías publicadas</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {fleet.map((category) => {
-                const models = new Set(category.vehicles.map((item) => item.slug)).size;
-                return (
-                <article key={category.slug} className="rounded-2xl border border-line bg-white p-5">
-                  <h3 className="text-xl font-semibold text-brand-dark">
-                    <Link href={`/es/vehiculos/${category.slug}/`} className="hover:underline">
-                      {category.name}
-                    </Link>
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted">{category.summary}</p>
-                  <p className="mt-3 text-sm font-medium">
-                    {models} {models === 1 ? "modelo" : "modelos"}
-                    {category.minPrice != null ? ` · desde ${formatUsd(category.minPrice)} por día` : ""}
-                  </p>
-                </article>
-                );
-              })}
-            </div>
           </div>
         </section>
       ) : null}

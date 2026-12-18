@@ -138,7 +138,7 @@ export function FleetExplorer({ fleet }: { fleet: FleetCategory[] }) {
         ) : null}
       </div>
       {summary ? <p className="mt-3 text-sm font-medium text-ink">{summary}</p> : null}
-      {filtered.length ? (
+      {vehicles.length && filtered.length ? (
         <ul className="mt-5 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((vehicle) => (
             <li key={`${vehicle.id}-${vehicle.categorySlug}-${vehicle.slug}`}>
@@ -149,9 +149,9 @@ export function FleetExplorer({ fleet }: { fleet: FleetCategory[] }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : vehicles.length ? (
         <p className="mt-6 text-sm text-muted">No hay vehículos para esta combinación de precio, categoría y marca.</p>
-      )}
+      ) : null}
     </div>
   );
 }

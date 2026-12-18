@@ -189,7 +189,7 @@ function remember(data: FleetCategory[]) {
   return data;
 }
 
-const FLEET_TIMEOUT_MS = 25_000;
+const FLEET_TIMEOUT_MS = 8_000;
 const FLEET_PAGE_GUARD = 40;
 
 async function pullFleet(): Promise<FleetCategory[] | null> {
