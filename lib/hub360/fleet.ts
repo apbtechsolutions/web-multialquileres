@@ -1,11 +1,10 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
 import path from "path";
 import { cache } from "react";
-import { after } from "next/server";
 import publishedCatalog from "@/data/fleet.json";
 import { FLEET_API_ORIGIN, hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
-import { fleetPageDone, fleetPageRows, nextFleetPath, type FleetPage } from "@/lib/hub360/fleet-pages";
+import { chooseCatalog, fleetPageDone, fleetPageRows, nextFleetPath, type FleetPage } from "@/lib/hub360/fleet-pages";
 import type { FleetCategory, Vehicle } from "@/types/content";
 
 type HubVehicle = {
@@ -122,15 +121,12 @@ export function catalogFromHub(rows: HubVehicle[]): FleetCategory[] {
     .sort((left, right) => left.name.localeCompare(right.name, "es"));
 }
 
-const FRESH_MS = 60_000;
-const MISS_COOLDOWN_MS = 15_000;
 const CACHE_FILE = path.join(process.cwd(), ".cache", "fleet-production.json");
 
 type FleetMemory = { at: number; data: FleetCategory[] };
 type FleetSlot = {
   memory: FleetMemory | null;
-  inflight: Promise<FleetCategory[]> | null;
-  lastMiss: number;
+  inflight: Promise<FleetCategory[] | null> | null;
   diskChecked: boolean;
 };
 
@@ -138,7 +134,7 @@ const fleetGlobal = globalThis as typeof globalThis & { __maFleet?: FleetSlot };
 
 function fleetSlot() {
   if (!fleetGlobal.__maFleet) {
-    fleetGlobal.__maFleet = { memory: null, inflight: null, lastMiss: 0, diskChecked: false };
+    fleetGlobal.__maFleet = { memory: null, inflight: null, diskChecked: false };
   }
   return fleetGlobal.__maFleet;
 }
@@ -196,10 +192,8 @@ function remember(data: FleetCategory[]) {
 const FLEET_TIMEOUT_MS = 25_000;
 const FLEET_PAGE_GUARD = 40;
 
-async function pullFleet(): Promise<FleetCategory[]> {
-  const slot = fleetSlot();
-  const previous = storedFleet();
-  if (!hub360Config().configured) return previous?.data ?? [];
+async function pullFleet(): Promise<FleetCategory[] | null> {
+  if (!hub360Config().configured) return null;
 
   const rows: HubVehicle[] = [];
   const seen = new Set<string>();
@@ -214,12 +208,7 @@ async function pullFleet(): Promise<FleetCategory[]> {
     });
     if (!result.ok) {
       console.error(`No se pudo leer la flota de producción (${result.status} ${result.code}).`);
-      if (previous) {
-        slot.memory = { data: previous.data, at: Date.now() - (FRESH_MS - 20_000) };
-        return previous.data;
-      }
-      slot.lastMiss = Date.now();
-      return [];
+      return null;
     }
     const batch = fleetPageRows(result.data);
     let added = 0;
@@ -235,14 +224,7 @@ async function pullFleet(): Promise<FleetCategory[]> {
   }
 
   const data = catalogFromHub(rows);
-  if (!data.length) {
-    if (previous) {
-      slot.memory = { data: previous.data, at: Date.now() };
-      return previous.data;
-    }
-    slot.lastMiss = Date.now();
-    return [];
-  }
+  if (!data.length) return null;
   return remember(data);
 }
 
@@ -256,43 +238,16 @@ function refreshFleet() {
   return slot.inflight;
 }
 
-function scheduleRefresh() {
-  const slot = fleetSlot();
-  if (slot.inflight) return;
-  const stored = storedFleet();
-  if (stored && Date.now() - stored.at < FRESH_MS) return;
-  if (!stored && Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) return;
-  try {
-    after(() => {
-      void refreshFleet();
-    });
-  } catch {
-    void refreshFleet();
-  }
-}
-
 async function readPublishedFleet(): Promise<FleetCategory[]> {
-  const stored = storedFleet();
-  if (stored && Date.now() - stored.at < FRESH_MS) return stored.data;
-  if (!stored) {
-    const slot = fleetSlot();
-    if (slot.lastMiss && Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) return publishedFleet;
-    const fresh = await refreshFleet();
-    if (fresh.length) return fresh;
-    return publishedFleet;
-  }
-  scheduleRefresh();
-  return stored.data;
+  const configured = hub360Config().configured;
+  const live = configured ? await refreshFleet() : null;
+  return chooseCatalog({
+    configured,
+    live,
+    previous: storedFleet()?.data ?? null,
+    published: publishedFleet,
+  });
 }
 
-/** Catálogo de producción. La primera vez espera al API; después reutiliza la copia y la renueva en segundo plano. */
+/** Una lectura de producción por visita. cache() solo junta las llamadas de la misma respuesta. */
 export const loadPublishedFleet = cache(readPublishedFleet);
-
-/** Una lectura al arrancar el proceso, antes de atender visitas. */
-export async function warmPublishedFleet() {
-  try {
-    await refreshFleet();
-  } catch {
-    /* si producción no responde, el sitio igual abre y reintenta después */
-  }
-}

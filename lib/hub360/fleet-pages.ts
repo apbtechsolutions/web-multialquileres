@@ -45,6 +45,19 @@ export function nextFleetPath(
   return withPage(current, Number.isFinite(page) && page >= 1 ? page + 1 : 2);
 }
 
+/** Cada visita usa la lectura en vivo. El archivo fijo solo existe si el canal no está configurado. */
+export function chooseCatalog<T>(input: {
+  configured: boolean;
+  live: T[] | null;
+  previous: T[] | null;
+  published: T[];
+}): T[] {
+  if (!input.configured) return input.published;
+  if (input.live && input.live.length) return input.live;
+  if (input.previous && input.previous.length) return input.previous;
+  return [];
+}
+
 export function takeFleetRows<T extends { id?: string }>(pages: Array<FleetPage<T> | T[]>): T[] {
   const rows: T[] = [];
   const seen = new Set<string>();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fleetPageDone, nextFleetPath, takeFleetRows } from "./fleet-pages.ts";
+import { chooseCatalog, fleetPageDone, nextFleetPath, takeFleetRows } from "./fleet-pages.ts";
 
 function page(start: number, end: number, count: number) {
   const results = [];
@@ -31,6 +31,16 @@ test("la página siguiente sale del enlace o del número de página", () => {
     nextFleetPath("/api/v1/channel/vehicles/", { ...first, next: "https://otro.example/vehicles/?page=2" }, 50, origin),
     "/api/v1/channel/vehicles/?page=2",
   );
+});
+
+test("cada visita muestra la lectura de producción, no el archivo de 49", () => {
+  const published = ["archivo-49"];
+  const previous = ["produccion-anterior"];
+  const live = ["produccion-ahora"];
+  assert.deepEqual(chooseCatalog({ configured: true, live, previous, published }), live);
+  assert.deepEqual(chooseCatalog({ configured: true, live: null, previous, published }), previous);
+  assert.deepEqual(chooseCatalog({ configured: true, live: null, previous: null, published }), []);
+  assert.deepEqual(chooseCatalog({ configured: false, live: null, previous: null, published }), published);
 });
 
 test("una segunda lectura de los mismos id no alarga el catálogo", () => {

@@ -124,7 +124,13 @@ function HomeCatalog({ fleet }: { fleet: FleetCategory[] }) {
   const featured = uniqueModels(fleet)
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
-  if (!featured.length && !fleet.length) return null;
+  if (!featured.length && !fleet.length) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 py-14">
+        <p className="text-sm text-muted">No se pudo leer la flota de producción. Vuelve a cargar la página.</p>
+      </section>
+    );
+  }
 
   return (
     <>
