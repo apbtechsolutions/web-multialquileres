@@ -3,7 +3,7 @@ import { SearchWidget } from "@/components/home/SearchWidget";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { uniqueModels } from "@/lib/fleet";
-import { readFleetSnapshot } from "@/lib/hub360/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 import { readTrip } from "@/lib/trip";
@@ -22,7 +22,7 @@ type Search = Record<string, string | string[] | undefined>;
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Search> }) {
   const trip = readTrip(await searchParams);
   const ready = Boolean(trip.entrega && trip.devolucion && trip.desde && trip.hasta);
-  const catalog = readFleetSnapshot();
+  const catalog = await loadPublishedFleet();
   const vehicles = uniqueModels(catalog);
   const crumbs = [
     { name: "Inicio", path: "/es/" },

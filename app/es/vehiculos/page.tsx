@@ -3,7 +3,7 @@ import { HeroMedia } from "@/components/home/HeroMedia";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FleetExplorer } from "@/components/vehicles/FleetExplorer";
 import { catalogBanner } from "@/data/hero";
-import { readFleetSnapshot } from "@/lib/hub360/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/schema";
 
@@ -18,8 +18,8 @@ export const metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default function VehiclesPage() {
-  const fleet = readFleetSnapshot();
+export default async function VehiclesPage() {
+  const fleet = await loadPublishedFleet();
   const crumbs = [
     { name: "Inicio", path: "/es/" },
     { name: "Alquiler de Autos", path: "/es/vehiculos/" },
@@ -35,7 +35,7 @@ export default function VehiclesPage() {
         <Breadcrumbs items={crumbs} />
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-brand">Alquiler de Autos</h1>
         <div className="mt-2 h-px bg-[#d7e6fb]" />
-        <p className="mt-3 max-w-3xl text-base leading-6 text-muted">{intro}</p>
+        <p className="mt-3 text-base leading-6 text-muted">{intro}</p>
         <div className="mt-5">
           <FleetExplorer fleet={fleet} />
         </div>

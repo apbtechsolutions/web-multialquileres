@@ -5,6 +5,7 @@ import { after } from "next/server";
 import publishedCatalog from "@/data/fleet.json";
 import { FLEET_API_ORIGIN, hub360Config } from "@/lib/hub360/config";
 import { channelPath, hub360Fetch } from "@/lib/hub360/client";
+import { fleetPageDone, fleetPageRows, nextFleetPath, type FleetPage } from "@/lib/hub360/fleet-pages";
 import type { FleetCategory, Vehicle } from "@/types/content";
 
 type HubVehicle = {
@@ -184,11 +185,6 @@ function storedFleet() {
   return slot.memory?.data.length ? slot.memory : null;
 }
 
-/** Lo que se pinta ya: la última flota de producción, o el catálogo publicado si aún no llegó. */
-function visibleFleet() {
-  return storedFleet()?.data.length ? storedFleet()!.data : publishedFleet;
-}
-
 function remember(data: FleetCategory[]) {
   const memory = { at: Date.now(), data };
   fleetSlot().memory = memory;
@@ -197,24 +193,48 @@ function remember(data: FleetCategory[]) {
   return data;
 }
 
+const FLEET_TIMEOUT_MS = 25_000;
+const FLEET_PAGE_GUARD = 40;
+
 async function pullFleet(): Promise<FleetCategory[]> {
   const slot = fleetSlot();
   const previous = storedFleet();
   if (!hub360Config().configured) return previous?.data ?? [];
-  const result = await hub360Fetch<{ results?: HubVehicle[] }>(channelPath("/vehicles/"), {
-    cache: "no-store",
-    timeoutMs: 4000,
-    origin: FLEET_API_ORIGIN,
-  });
-  if (!result.ok) {
-    if (previous) {
-      slot.memory = { data: previous.data, at: Date.now() - (FRESH_MS - 20_000) };
-      return previous.data;
+
+  const rows: HubVehicle[] = [];
+  const seen = new Set<string>();
+  let path: string | null = channelPath("/vehicles/");
+  for (let page = 0; path && page < FLEET_PAGE_GUARD; page += 1) {
+    if (seen.has(path)) break;
+    seen.add(path);
+    const result = await hub360Fetch<FleetPage<HubVehicle> | HubVehicle[]>(path, {
+      cache: "no-store",
+      timeoutMs: FLEET_TIMEOUT_MS,
+      origin: FLEET_API_ORIGIN,
+    });
+    if (!result.ok) {
+      console.error(`No se pudo leer la flota de producción (${result.status} ${result.code}).`);
+      if (previous) {
+        slot.memory = { data: previous.data, at: Date.now() - (FRESH_MS - 20_000) };
+        return previous.data;
+      }
+      slot.lastMiss = Date.now();
+      return [];
     }
-    slot.lastMiss = Date.now();
-    return [];
+    const batch = fleetPageRows(result.data);
+    let added = 0;
+    for (const row of batch) {
+      const id = (row.id || "").trim();
+      if (id && seen.has(`id:${id}`)) continue;
+      if (id) seen.add(`id:${id}`);
+      rows.push(row);
+      added += 1;
+    }
+    if (added === 0 || fleetPageDone(result.data, rows.length)) break;
+    path = nextFleetPath(path, result.data, rows.length, FLEET_API_ORIGIN);
   }
-  const data = catalogFromHub(result.data.results || []);
+
+  const data = catalogFromHub(rows);
   if (!data.length) {
     if (previous) {
       slot.memory = { data: previous.data, at: Date.now() };
@@ -251,18 +271,21 @@ function scheduleRefresh() {
   }
 }
 
-/** Catálogo para pintar la página. No espera a la red. */
-export function readFleetSnapshot(): FleetCategory[] {
-  const stored = storedFleet();
-  if (!stored || Date.now() - stored.at >= FRESH_MS) scheduleRefresh();
-  return visibleFleet();
-}
-
 async function readPublishedFleet(): Promise<FleetCategory[]> {
-  return readFleetSnapshot();
+  const stored = storedFleet();
+  if (stored && Date.now() - stored.at < FRESH_MS) return stored.data;
+  if (!stored) {
+    const slot = fleetSlot();
+    if (slot.lastMiss && Date.now() - slot.lastMiss < MISS_COOLDOWN_MS) return publishedFleet;
+    const fresh = await refreshFleet();
+    if (fresh.length) return fresh;
+    return publishedFleet;
+  }
+  scheduleRefresh();
+  return stored.data;
 }
 
-/** Catálogo de producción. Con copia local responde al instante y renueva en segundo plano. */
+/** Catálogo de producción. La primera vez espera al API; después reutiliza la copia y la renueva en segundo plano. */
 export const loadPublishedFleet = cache(readPublishedFleet);
 
 /** Una lectura al arrancar el proceso, antes de atender visitas. */

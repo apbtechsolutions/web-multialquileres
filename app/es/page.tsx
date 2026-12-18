@@ -7,7 +7,8 @@ import { faqTopics } from "@/data/faqs";
 import { rentSteps, testimonials } from "@/data/content";
 import { uniqueModels } from "@/lib/fleet";
 import { heroMedia } from "@/lib/hero";
-import { readFleetSnapshot } from "@/lib/hub360/fleet";
+import { loadPublishedFleet } from "@/lib/hub360/fleet";
+import type { FleetCategory } from "@/types/content";
 import { pageMetadata } from "@/lib/seo";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/schema";
 import { formatUsd, site } from "@/lib/site";
@@ -23,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SpanishHomePage() {
   const media = heroMedia();
-  const fleet = readFleetSnapshot();
+  const fleet = await loadPublishedFleet();
 
   return (
     <>
@@ -119,7 +120,7 @@ export default async function SpanishHomePage() {
   );
 }
 
-function HomeCatalog({ fleet }: { fleet: ReturnType<typeof readFleetSnapshot> }) {
+function HomeCatalog({ fleet }: { fleet: FleetCategory[] }) {
   const featured = uniqueModels(fleet)
     .sort((left, right) => (left.fromPrice ?? Number.POSITIVE_INFINITY) - (right.fromPrice ?? Number.POSITIVE_INFINITY))
     .slice(0, 6);
