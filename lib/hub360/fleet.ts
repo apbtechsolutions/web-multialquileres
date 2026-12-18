@@ -257,10 +257,15 @@ async function readPublishedFleet(): Promise<FleetCategory[]> {
     return chooseCatalog({ configured: false, live: null, previous, published });
   }
 
-  scheduleFleetRefresh();
+  const emptyPublished: FleetCategory[] = [];
+  if (previous?.length) {
+    scheduleFleetRefresh();
+    const live = await Promise.race([refreshFleet(), waitFleet(LIVE_WAIT_MS)]);
+    return chooseCatalog({ configured: true, live, previous, published: emptyPublished });
+  }
 
-  const live = await Promise.race([refreshFleet(), waitFleet(LIVE_WAIT_MS)]);
-  return chooseCatalog({ configured: true, live, previous, published });
+  const live = await refreshFleet();
+  return chooseCatalog({ configured: true, live, previous: null, published: emptyPublished });
 }
 
 /** Catálogo para la página: responde en segundos y renueva producción en paralelo. */

@@ -45,7 +45,7 @@ export function nextFleetPath(
   return withPage(current, Number.isFinite(page) && page >= 1 ? page + 1 : 2);
 }
 
-/** Si producción no alcanza a responder, se muestra la última copia buena; el archivo fijo solo si no hay otra. */
+/** Con canal configurado solo cuenta producción en vivo o la última copia buena del API. */
 export function chooseCatalog<T>(input: {
   configured: boolean;
   live: T[] | null;
@@ -55,7 +55,7 @@ export function chooseCatalog<T>(input: {
   if (!input.configured) return input.published;
   if (input.live && input.live.length) return input.live;
   if (input.previous && input.previous.length) return input.previous;
-  return input.published;
+  return [];
 }
 
 export function takeFleetRows<T extends { id?: string }>(pages: Array<FleetPage<T> | T[]>): T[] {
